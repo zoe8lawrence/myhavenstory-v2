@@ -11,13 +11,69 @@ export type BoardCardType =
   | 'Image / Mood'
 
 export const CARD_COLORS = {
-  lavender: { bg: '#EDE9FE', border: '#C4B5FD', dot: '#C4B5FD', text: '#4C1D95' },
-  blush: { bg: '#FCE7F3', border: '#F9A8D4', dot: '#F9A8D4', text: '#831843' },
-  peach: { bg: '#FFEDD5', border: '#FDBA74', dot: '#FDBA74', text: '#7C2D12' },
-  butter: { bg: '#FEF9C3', border: '#FDE68A', dot: '#FDE68A', text: '#713F12' },
-  mint: { bg: '#DCFCE7', border: '#86EFAC', dot: '#86EFAC', text: '#14532D' },
-  sky: { bg: '#E0F2FE', border: '#7DD3FC', dot: '#7DD3FC', text: '#0C4A6E' },
-  grey: { bg: '#F3F4F6', border: '#D1D5DB', dot: '#D1D5DB', text: '#374151' },
+  lavender: {
+    bg: '#F8F6FF',
+    border: '#B8A9E6',
+    topBar: '#B8A9E6',
+    pillBg: '#E6E0FF',
+    buttonBg: '#E6E0FF',
+    dot: '#B8A9E6',
+    text: '#4A3B7A',
+  },
+  blush: {
+    bg: '#F3F0FF',
+    border: '#9E8DE0',
+    topBar: '#9E8DE0',
+    pillBg: '#DDD6FE',
+    buttonBg: '#DDD6FE',
+    dot: '#9E8DE0',
+    text: '#3B2C6E',
+  },
+  peach: {
+    bg: '#FFF6EE',
+    border: '#FFDAB9',
+    topBar: '#F5B885',
+    pillBg: '#FFDAB9',
+    buttonBg: '#FFDAB9',
+    dot: '#F5B885',
+    text: '#6B3410',
+  },
+  butter: {
+    bg: '#FEFCE8',
+    border: '#FDE68A',
+    topBar: '#F5D061',
+    pillBg: '#FEF08A',
+    buttonBg: '#FEF08A',
+    dot: '#F5D061',
+    text: '#6B4610',
+  },
+  mint: {
+    bg: '#F0FDF4',
+    border: '#86EFAC',
+    topBar: '#6EE7B7',
+    pillBg: '#D1FAE5',
+    buttonBg: '#D1FAE5',
+    dot: '#6EE7B7',
+    text: '#14532D',
+  },
+  sky: {
+    bg: '#F0F9FF',
+    border: '#7DD3FC',
+    topBar: '#7DD3FC',
+    pillBg: '#E0F2FE',
+    buttonBg: '#E0F2FE',
+    dot: '#7DD3FC',
+    text: '#0C4A6E',
+  },
+  grey: {
+    bg: '#F8FAFC',
+    border: '#CBD5E1',
+    topBar: '#94A3B8',
+    pillBg: '#E2E8F0',
+    buttonBg: '#E2E8F0',
+    dot: '#94A3B8',
+    text: '#334155',
+  },
 } as const
 
 export type BoardCardColor = keyof typeof CARD_COLORS
@@ -84,6 +140,33 @@ export type BoardTextBox = {
   y: number
 }
 
+export type BoardCardComment = {
+  id: string
+  authorName: string
+  authorInitials: string
+  authorColor: string
+  text: string
+  createdAt: string
+  replyTo?: string
+  hearts: number
+  heartedByMe?: boolean
+}
+
+export type BoardBuddy = {
+  id: string
+  name: string
+  initials: string
+  color: string
+  role?: string
+}
+
+export const DEFAULT_BOARD_BUDDIES: BoardBuddy[] = [
+  { id: 'buddy-zoe', name: 'Zoe', initials: 'ZL', color: '#4A3B7A', role: 'Author' },
+  { id: 'buddy-sarah', name: 'Sarah', initials: 'SA', color: '#7A68B8', role: 'Writing Buddy' },
+  { id: 'buddy-maya', name: 'Maya', initials: 'MA', color: '#63519E', role: 'Beta Reader' },
+  { id: 'buddy-leo', name: 'Leo', initials: 'LE', color: '#8A79C7', role: 'Editor' },
+]
+
 export type BoardCard = {
   id: string
   type: BoardCardType
@@ -99,6 +182,7 @@ export type BoardCard = {
   collapsed: boolean
   imageData?: string
   isTemplate?: boolean
+  comments?: BoardCardComment[]
 }
 
 export type StoryTemplate = {
@@ -230,8 +314,10 @@ export type IdeaBoard = {
   drawings: BoardStroke[]
   stickies: BoardSticky[]
   texts: BoardTextBox[]
+  buddies?: BoardBuddy[]
   linksInitialized?: boolean
   v4Initialized?: boolean
+  v5ColorsInitialized?: boolean
   createdAt: string
 }
 
@@ -249,8 +335,8 @@ export function getCardWidth(size?: BoardCardSize): number {
 
 export const DRAW_COLORS: { id: string; label: string; hex: string }[] = [
   { id: 'slate', label: 'Charcoal', hex: '#374151' },
-  { id: 'lavender', label: 'Lavender', hex: '#8B5CF6' },
-  { id: 'blush', label: 'Blush', hex: '#E879A9' },
+  { id: 'deep-purple', label: 'Deep Purple', hex: '#4A3B7A' },
+  { id: 'lavender', label: 'Lavender', hex: '#B8A9E6' },
   { id: 'peach', label: 'Peach', hex: '#F59E6C' },
   { id: 'mint', label: 'Mint', hex: '#4FB885' },
   { id: 'sky', label: 'Sky', hex: '#5BA9E0' },
@@ -288,12 +374,12 @@ export const STICKY_COLORS: {
   },
   {
     id: 'pink',
-    label: 'Blush',
-    bgHex: '#FCE7F3',
-    borderHex: '#F9A8D4',
-    headerHex: '#FBCFE8',
-    dotHex: '#F9A8D4',
-    dotClass: 'bg-[#F9A8D4]',
+    label: 'Lavender',
+    bgHex: '#F3F0FF',
+    borderHex: '#B8A9E6',
+    headerHex: '#E6E0FF',
+    dotHex: '#B8A9E6',
+    dotClass: 'bg-[#B8A9E6]',
   },
   {
     id: 'green',
@@ -353,6 +439,9 @@ export const BOARD_CARD_COLORS: {
   label: string
   bg: string
   border: string
+  topBar: string
+  pillBg: string
+  buttonBg: string
   dot: string
   text: string
   bgHex: string
@@ -368,17 +457,17 @@ export const BOARD_CARD_COLORS: {
     bgHex: CARD_COLORS.lavender.bg,
     borderHex: CARD_COLORS.lavender.border,
     accentHex: CARD_COLORS.lavender.dot,
-    badgeBgHex: '#FFFFFF',
+    badgeBgHex: CARD_COLORS.lavender.pillBg,
     badgeTextHex: CARD_COLORS.lavender.text,
   },
   {
     id: 'blush',
-    label: 'Blush',
+    label: 'Iris',
     ...CARD_COLORS.blush,
     bgHex: CARD_COLORS.blush.bg,
     borderHex: CARD_COLORS.blush.border,
     accentHex: CARD_COLORS.blush.dot,
-    badgeBgHex: '#FFFFFF',
+    badgeBgHex: CARD_COLORS.blush.pillBg,
     badgeTextHex: CARD_COLORS.blush.text,
   },
   {
@@ -388,7 +477,7 @@ export const BOARD_CARD_COLORS: {
     bgHex: CARD_COLORS.peach.bg,
     borderHex: CARD_COLORS.peach.border,
     accentHex: CARD_COLORS.peach.dot,
-    badgeBgHex: '#FFFFFF',
+    badgeBgHex: CARD_COLORS.peach.pillBg,
     badgeTextHex: CARD_COLORS.peach.text,
   },
   {
@@ -398,7 +487,7 @@ export const BOARD_CARD_COLORS: {
     bgHex: CARD_COLORS.butter.bg,
     borderHex: CARD_COLORS.butter.border,
     accentHex: CARD_COLORS.butter.dot,
-    badgeBgHex: '#FFFFFF',
+    badgeBgHex: CARD_COLORS.butter.pillBg,
     badgeTextHex: CARD_COLORS.butter.text,
   },
   {
@@ -408,7 +497,7 @@ export const BOARD_CARD_COLORS: {
     bgHex: CARD_COLORS.mint.bg,
     borderHex: CARD_COLORS.mint.border,
     accentHex: CARD_COLORS.mint.dot,
-    badgeBgHex: '#FFFFFF',
+    badgeBgHex: CARD_COLORS.mint.pillBg,
     badgeTextHex: CARD_COLORS.mint.text,
   },
   {
@@ -418,7 +507,7 @@ export const BOARD_CARD_COLORS: {
     bgHex: CARD_COLORS.sky.bg,
     borderHex: CARD_COLORS.sky.border,
     accentHex: CARD_COLORS.sky.dot,
-    badgeBgHex: '#FFFFFF',
+    badgeBgHex: CARD_COLORS.sky.pillBg,
     badgeTextHex: CARD_COLORS.sky.text,
   },
   {
@@ -428,7 +517,7 @@ export const BOARD_CARD_COLORS: {
     bgHex: CARD_COLORS.grey.bg,
     borderHex: CARD_COLORS.grey.border,
     accentHex: CARD_COLORS.grey.dot,
-    badgeBgHex: '#FFFFFF',
+    badgeBgHex: CARD_COLORS.grey.pillBg,
     badgeTextHex: CARD_COLORS.grey.text,
   },
 ]
@@ -548,7 +637,7 @@ export const STARTER_BOARDS: IdeaBoard[] = [
         type: 'Poem / Line',
         title: 'Garlic',
         notes: 'You said it would keep the monsters away, but it was never the monsters I was afraid of.',
-        color: 'butter',
+        color: 'peach',
         linkedBookId: 'my-poetry',
         linkedChapter: 'Garlic',
         createdAt: '2026-01-15T10:10:00.000Z',
@@ -562,7 +651,7 @@ export const STARTER_BOARDS: IdeaBoard[] = [
         type: 'Poem / Line',
         title: 'Fiasco Flesh Parade',
         notes: 'Idea: parade, flesh, noise — what is the parade really about?',
-        color: 'blush',
+        color: 'sky',
         linkedBookId: 'my-poetry',
         linkedChapter: 'Fiasco Flesh Parade',
         createdAt: '2026-01-15T10:15:00.000Z',
@@ -861,6 +950,27 @@ function migrateBoards(rawBoards: RawBoard[]): { boards: IdeaBoard[]; changed: b
       changed = true
     }
 
+    let v5ColorsInitialized = rawBoard.v5ColorsInitialized
+    if (!v5ColorsInitialized) {
+      if (rawBoard.id === 'beyond-words-board') {
+        for (const card of cards) {
+          if (card.id === 'bw-card-garlic' && card.color === 'butter') {
+            card.color = 'peach'
+          }
+          if (card.id === 'bw-card-fiasco' && card.color === 'blush') {
+            card.color = 'sky'
+          }
+        }
+      }
+      v5ColorsInitialized = true
+      changed = true
+    }
+
+    const buddies =
+      Array.isArray(rawBoard.buddies) && rawBoard.buddies.length > 0
+        ? rawBoard.buddies
+        : DEFAULT_BOARD_BUDDIES
+
     if (!Array.isArray(rawBoard.drawings) || !Array.isArray(rawBoard.stickies) || !Array.isArray(rawBoard.texts)) {
       changed = true
     }
@@ -872,8 +982,10 @@ function migrateBoards(rawBoards: RawBoard[]): { boards: IdeaBoard[]; changed: b
       drawings,
       stickies,
       texts,
+      buddies,
       linksInitialized,
       v4Initialized,
+      v5ColorsInitialized,
     }
   })
 
@@ -945,6 +1057,26 @@ export function createStickyId(): string {
 
 export function createTextId(): string {
   return `text-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`
+}
+
+export function createCommentId(): string {
+  return `cmt-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`
+}
+
+export function formatRelativeCommentTime(iso: string): string {
+  try {
+    const diffMs = Date.now() - new Date(iso).getTime()
+    if (Number.isNaN(diffMs) || diffMs < 60_000) return 'Just now'
+    const mins = Math.floor(diffMs / 60_000)
+    if (mins < 60) return `${mins}m ago`
+    const hrs = Math.floor(mins / 60)
+    if (hrs < 24) return `${hrs}h ago`
+    const days = Math.floor(hrs / 24)
+    if (days < 7) return `${days}d ago`
+    return formatBoardDate(iso)
+  } catch {
+    return 'Just now'
+  }
 }
 
 export function formatBoardDate(iso: string): string {

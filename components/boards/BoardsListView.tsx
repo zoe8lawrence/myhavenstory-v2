@@ -86,17 +86,17 @@ export function BoardsListView() {
   }
 
   return (
-    <div className="min-h-screen bg-[#FAF6F0] text-[#2C1E16]">
+    <div className="min-h-screen bg-[#F3F0FF] text-[#4A3B7A]">
       <BoardsNav />
 
       <main className="mx-auto max-w-[1320px] px-4 py-8 sm:px-6 lg:px-8">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
             <p className="eyebrow">Writer&apos;s Idea Space</p>
-            <h1 className="font-serif-brand mt-1 text-[28px] font-bold leading-tight tracking-[-0.02em] text-[#2C1E16]">
+            <h1 className="font-serif-brand mt-1 text-[28px] font-bold leading-tight tracking-[-0.02em] text-[#4A3B7A]">
               HaVen Boards
             </h1>
-            <p className="mt-2 max-w-2xl text-sm font-medium text-[#6E5A4E]">
+            <p className="mt-2 max-w-2xl text-sm font-medium text-[#6B5B9A]">
               Ideas for Beyond Words and I Scream — Characters, Places, Plot, Scenes, all in one place.
             </p>
           </div>
@@ -110,7 +110,7 @@ export function BoardsListView() {
                 setNewBoardOpen(true)
               }
             }}
-            className="inline-flex h-10 shrink-0 items-center justify-center gap-2 self-start rounded-xl bg-[#2C1E16] px-4 text-sm font-bold text-[#FFFDF9] shadow-sm transition hover:bg-[#1E140E]"
+            className="inline-flex h-10 shrink-0 items-center justify-center gap-2 self-start rounded-xl bg-[#4A3B7A] px-4 text-sm font-bold text-[#FFFFFF] shadow-sm transition hover:bg-[#3A2D63]"
           >
             {freeLimitReached && <Lock size={15} />}
             + New Board
@@ -118,15 +118,15 @@ export function BoardsListView() {
         </div>
 
         {ready && !isWriter && (
-          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E8DDD1] bg-[#FFFDF9] px-5 py-3.5 text-xs font-semibold text-[#5A473C]">
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#DDD5F7] bg-[#FFFFFF] px-5 py-3.5 text-xs font-semibold text-[#6B5B9A]">
             <span className="flex items-center gap-2">
-              <Lock size={14} className="shrink-0 text-[#C98992]" />
+              <Lock size={14} className="shrink-0 text-[#B8A9E6]" />
               Free Reader: {boards.length} / {FREE_BOARD_LIMIT} Boards (view-only demo — no Export, no Draw Mode).
             </span>
             <button
               type="button"
               onClick={() => setUnlockFeature('Unlimited Boards, Draw Mode & Export')}
-              className="inline-flex h-10 items-center justify-center rounded-xl bg-[#2C1E16] px-4 text-xs font-bold text-[#FFFDF9] transition hover:bg-[#1E140E]"
+              className="inline-flex h-10 items-center justify-center rounded-xl bg-[#4A3B7A] px-4 text-xs font-bold text-[#FFFFFF] transition hover:bg-[#3A2D63]"
             >
               Unlock Writer Studio
             </button>
@@ -136,7 +136,7 @@ export function BoardsListView() {
         <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <label className="relative block w-full sm:max-w-md" aria-label="Search boards">
             <Search
-              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8C7769]"
+              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#7E6DB0]"
               size={17}
             />
             <input
@@ -144,12 +144,12 @@ export function BoardsListView() {
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Search boards..."
-              className="h-10 w-full rounded-xl border border-[#D8C9B8] bg-[#FFFDF9] pl-10 pr-4 text-sm font-medium text-[#2C1E16] outline-none transition placeholder:text-[#9A877B] focus:border-[#C98992] focus:ring-2 focus:ring-[#F6E9EB]"
+              className="h-10 w-full rounded-xl border border-[#C9BFEF] bg-[#FFFFFF] pl-10 pr-4 text-sm font-medium text-[#4A3B7A] outline-none transition placeholder:text-[#8E80BA] focus:border-[#B8A9E6] focus:ring-2 focus:ring-[#E6E0FF]"
             />
           </label>
 
           {ready && (
-            <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#8C7769]">
+            <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#7E6DB0]">
               {filteredBoards.length} {filteredBoards.length === 1 ? 'board' : 'boards'}
             </p>
           )}
@@ -194,19 +194,19 @@ export function BoardsListView() {
             {filteredBoards.map((board) => (
               <article
                 key={board.id}
-                className="group flex flex-col overflow-hidden rounded-2xl border border-[#E8DDD1] bg-[#FFFDF9] shadow-[0_8px_24px_rgba(44,30,22,0.05)] transition hover:-translate-y-0.5 hover:border-[#C98992]"
+                className="group flex flex-col overflow-hidden rounded-2xl border border-[#DDD5F7] bg-[#FFFFFF] shadow-[0_8px_24px_rgba(74,59,122,0.05)] transition hover:-translate-y-0.5 hover:border-[#B8A9E6]"
               >
                 <div
                   className="relative h-24 w-full px-6 py-4"
-                  style={{ background: 'linear-gradient(135deg, #EFE5DA 0%, #F6E9EB 100%)' }}
+                  style={{ background: 'linear-gradient(135deg, #E6E0FF 0%, #E6E0FF 100%)' }}
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E8DDD1] bg-[#FFFDF9] px-3 py-1 text-xs font-bold text-[#2C1E16]">
-                      <Layers size={13} className="text-[#C98992]" />
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-[#DDD5F7] bg-[#FFFFFF] px-3 py-1 text-xs font-bold text-[#4A3B7A]">
+                      <Layers size={13} className="text-[#B8A9E6]" />
                       {board.cards.length} {board.cards.length === 1 ? 'card' : 'cards'}
                     </span>
                     {board.createdAt && (
-                      <span className="rounded-full bg-[#2C1E16]/80 px-2.5 py-1 text-[11px] font-semibold text-[#FFFDF9]">
+                      <span className="rounded-full bg-[#4A3B7A]/80 px-2.5 py-1 text-[11px] font-semibold text-[#FFFFFF]">
                         {formatBoardDate(board.createdAt)}
                       </span>
                     )}
@@ -215,22 +215,22 @@ export function BoardsListView() {
 
                 <div className="flex flex-1 flex-col justify-between p-6">
                   <div>
-                    <h2 className="font-serif-brand text-[20px] font-bold leading-snug tracking-[-0.01em] text-[#2C1E16]">
+                    <h2 className="font-serif-brand text-[20px] font-bold leading-snug tracking-[-0.01em] text-[#4A3B7A]">
                       {board.title}
                     </h2>
-                    <p className="mt-2 text-sm font-medium leading-6 text-[#6E5A4E]">
+                    <p className="mt-2 text-sm font-medium leading-6 text-[#6B5B9A]">
                       {board.description}
                     </p>
                   </div>
 
-                  <div className="mt-6 flex items-center justify-between gap-3 border-t border-[#EFE5DA] pt-4">
-                    <span className="text-xs font-semibold text-[#8C7769]">
+                  <div className="mt-6 flex items-center justify-between gap-3 border-t border-[#E6E0FF] pt-4">
+                    <span className="text-xs font-semibold text-[#7E6DB0]">
                       {board.cards.length} {board.cards.length === 1 ? 'card' : 'cards'} •{' '}
                       {board.links.length} {board.links.length === 1 ? 'link' : 'links'}
                     </span>
                     <Link
                       href={`/boards/${board.id}`}
-                      className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-[#2C1E16] px-4 text-xs font-bold text-[#FFFDF9] transition hover:bg-[#1E140E]"
+                      className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-[#4A3B7A] px-4 text-xs font-bold text-[#FFFFFF] transition hover:bg-[#3A2D63]"
                     >
                       Open Board →
                     </Link>

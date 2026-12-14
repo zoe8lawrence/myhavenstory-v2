@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 
 export const HIGHLIGHT_COLORS = {
   lavender: '#DDD6FE',
-  blush: '#FBCFE8',
+  blush: '#C4B5FD',
   peach: '#FED7AA',
   butter: '#FEF9C3',
   mint: '#D1FAE5',
@@ -21,8 +21,8 @@ export const HIGHLIGHT_PALETTE: {
   tint: string
   text: string
 }[] = [
-  { id: 'lavender', label: 'Lavender', hex: HIGHLIGHT_COLORS.lavender, border: '#C4B5FD', tint: '#EDE9FE', text: '#4C1D95' },
-  { id: 'blush', label: 'Blush', hex: HIGHLIGHT_COLORS.blush, border: '#F9A8D4', tint: '#FCE7F3', text: '#831843' },
+  { id: 'lavender', label: 'Lavender', hex: HIGHLIGHT_COLORS.lavender, border: '#B8A9E6', tint: '#E6E0FF', text: '#4A3B7A' },
+  { id: 'blush', label: 'Iris', hex: HIGHLIGHT_COLORS.blush, border: '#9E8DE0', tint: '#EDE9FE', text: '#4A3B7A' },
   { id: 'peach', label: 'Peach', hex: HIGHLIGHT_COLORS.peach, border: '#FDBA74', tint: '#FFEDD5', text: '#7C2D12' },
   { id: 'butter', label: 'Butter', hex: HIGHLIGHT_COLORS.butter, border: '#FDE68A', tint: '#FEF9C3', text: '#713F12' },
   { id: 'mint', label: 'Mint', hex: HIGHLIGHT_COLORS.mint, border: '#86EFAC', tint: '#DCFCE7', text: '#14532D' },

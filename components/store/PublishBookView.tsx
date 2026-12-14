@@ -290,7 +290,7 @@ export function PublishBookView() {
               </div>
 
               {errorMsg && (
-                <div className="rounded-xl border border-[#F9A8D4] bg-[#FCE7F3] px-4 py-3 text-xs font-extrabold text-[#831843]">
+                <div className="rounded-xl border border-[#B8A9E6] bg-[#E6E0FF] px-4 py-3 text-xs font-extrabold text-[#4A3B7A]">
                   {errorMsg}
                 </div>
               )}

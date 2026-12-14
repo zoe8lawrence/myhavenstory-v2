@@ -1289,12 +1289,12 @@ export function StylusPanel({
   }
 
   return (
-    <aside className="flex min-w-0 flex-col gap-4 rounded-2xl border border-[#E8DDD1] bg-[#FFFDF9] p-5 shadow-[0_6px_20px_rgba(44,30,22,0.05)]">
+    <aside className="flex min-w-0 flex-col gap-4 rounded-2xl border border-[#DDD5F7] bg-[#FFFFFF] p-5 shadow-[0_6px_20px_rgba(74,59,122,0.05)]">
       {/* Stylus Note Box */}
       <div>
         <div className="mb-2 flex items-center justify-between gap-1">
-          <h2 className="flex items-center gap-1.5 text-[16px] font-bold text-[#2C1E16]">
-            <PenTool size={15} className="text-[#C98992]" />
+          <h2 className="flex items-center gap-1.5 text-[16px] font-bold text-[#4A3B7A]">
+            <PenTool size={15} className="text-[#B8A9E6]" />
             Stylus Note
           </h2>
           <div className="flex items-center gap-1">
@@ -1302,7 +1302,7 @@ export function StylusPanel({
               <button
                 type="button"
                 onClick={onOpenFocusMode}
-                className="inline-flex items-center gap-1 rounded-lg bg-[#F6E9EB] px-2 py-1 text-[11px] font-bold text-[#2C1E16] transition hover:bg-[#EFE0E3]"
+                className="inline-flex items-center gap-1 rounded-lg bg-[#E6E0FF] px-2 py-1 text-[11px] font-bold text-[#4A3B7A] transition hover:bg-[#EFE0E3]"
                 title="Open Stylus Focus Mode"
               >
                 <Maximize2 size={11} />
@@ -1312,7 +1312,7 @@ export function StylusPanel({
             <button
               type="button"
               onClick={clearCanvas}
-              className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold text-[#6E5A4E] transition hover:bg-[#F4ECE2] hover:text-[#2C1E16]"
+              className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold text-[#6B5B9A] transition hover:bg-[#E6E0FF] hover:text-[#4A3B7A]"
               title="Clear drawn strokes"
             >
               <RotateCcw size={12} />
@@ -1321,7 +1321,7 @@ export function StylusPanel({
           </div>
         </div>
 
-        <div className="rounded-2xl border border-[#E8DDD1] bg-[#FAF6F0] p-3.5">
+        <div className="rounded-2xl border border-[#DDD5F7] bg-[#F3F0FF] p-3.5">
           <textarea
             value={noteText}
             onChange={(event) => onNoteChange(event.target.value)}

@@ -2,7 +2,7 @@ export type WriteTab = 'stylus' | 'novels' | 'poetry' | 'screenwriting' | 'lists
 
 export type StylusColor =
   | '#DDD6FE'
-  | '#FBCFE8'
+  | '#B8A9E6'
   | '#FED7AA'
   | '#FEF9C3'
   | '#D1FAE5'
@@ -21,7 +21,7 @@ export const STYLUS_DEFAULT_FOCUS_KEY = 'haven_stylus_default_focus'
 
 export const STYLUS_COLORS: { name: string; value: StylusColor; isDark?: boolean }[] = [
   { name: 'Lavender', value: '#DDD6FE' },
-  { name: 'Blush', value: '#FBCFE8' },
+  { name: 'Iris', value: '#B8A9E6' },
   { name: 'Peach', value: '#FED7AA' },
   { name: 'Butter', value: '#FEF9C3' },
   { name: 'Mint', value: '#D1FAE5' },
