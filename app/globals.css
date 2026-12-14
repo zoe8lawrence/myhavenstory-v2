@@ -241,6 +241,8 @@ button { cursor: pointer; }
   .share-card { margin-top: 16px; border-radius: 16px; background: linear-gradient(145deg, #f2e8fc, #dfc9f7); padding: 30px 22px; }
   .board-card img { display: block; width: 100%; }
   .board-card-title { position: relative; z-index: 2; }
+  .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
 }
 
 @media (min-width: 640px) {
