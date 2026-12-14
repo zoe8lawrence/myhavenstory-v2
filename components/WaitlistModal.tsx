@@ -9,9 +9,16 @@ type WaitlistModalProps = {
   planLabel: string
   currency: CurrencyCode
   onClose: () => void
+  onSubmitted?: (info: { email: string; founderNumber: number }) => void
 }
 
-export function WaitlistModal({ open, planLabel, currency, onClose }: WaitlistModalProps) {
+export function WaitlistModal({
+  open,
+  planLabel,
+  currency,
+  onClose,
+  onSubmitted,
+}: WaitlistModalProps) {
   const [email, setEmail] = useState('')
   const [submitted, setSubmitted] = useState(false)
   const [founderNumber, setFounderNumber] = useState<number | null>(null)
@@ -24,6 +31,7 @@ export function WaitlistModal({ open, planLabel, currency, onClose }: WaitlistMo
     const { entry } = joinFoundersWaitlist(email, planLabel, currency)
     setFounderNumber(entry.founderNumber)
     setSubmitted(true)
+    onSubmitted?.({ email: entry.email, founderNumber: entry.founderNumber })
   }
 
   function handleClose() {

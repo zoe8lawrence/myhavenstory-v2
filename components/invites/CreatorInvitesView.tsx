@@ -11,31 +11,41 @@ import {
   EyeOff,
   ExternalLink,
   Gift,
+  Infinity as InfinityIcon,
   KeyRound,
   LayoutGrid,
   Library,
   Link2,
   Lock,
   PenLine,
+  Percent,
   RefreshCw,
   Sparkles,
   Store,
   Tag,
   Trash2,
+  Users,
 } from 'lucide-react'
 import {
   buildMagicInviteLink,
+  calculateDiscountedPriceUsd,
   deleteLocalInvite,
+  formatUsd,
   FOUNDERS_PRICE_USD,
   generateCreatorCode,
+  generateViewerCode,
+  getInviteUsesCount,
+  isViewerInvite,
   loadLocalInvites,
   mergeInviteLists,
   saveLocalInvites,
   upsertLocalInvite,
   type CreatorInvite,
+  type ViewerDiscountPercent,
 } from '@/lib/creatorInvites'
 
-type FilterMode = 'all' | 'unused' | 'used'
+type CreatorFilterMode = 'all' | 'unused' | 'used'
+type ViewerFilterMode = 'all' | '10' | '20'
 
 export function CreatorInvitesView() {
   const [authChecked, setAuthChecked] = useState(false)
@@ -45,14 +55,25 @@ export function CreatorInvitesView() {
   const [authLoading, setAuthLoading] = useState(false)
   const [authError, setAuthError] = useState('')
 
+  // Generator 1: Single-use 100% off Creator Invites
   const [creatorName, setCreatorName] = useState('')
-  const [invites, setInvites] = useState<CreatorInvite[]>([])
   const [latestInvite, setLatestInvite] = useState<CreatorInvite | null>(null)
-  const [filter, setFilter] = useState<FilterMode>('all')
-  const [loading, setLoading] = useState(true)
+  const [creatorFilter, setCreatorFilter] = useState<CreatorFilterMode>('all')
   const [creating, setCreating] = useState(false)
-  const [copiedKey, setCopiedKey] = useState('')
   const [errorMsg, setErrorMsg] = useState('')
+
+  // Generator 2: Multi-use 10% / 20% off Viewer Codes
+  const [viewerCreatorName, setViewerCreatorName] = useState('')
+  const [viewerDiscount, setViewerDiscount] = useState<ViewerDiscountPercent>(10)
+  const [viewerCustomCode, setViewerCustomCode] = useState('')
+  const [latestViewerInvite, setLatestViewerInvite] = useState<CreatorInvite | null>(null)
+  const [viewerFilter, setViewerFilter] = useState<ViewerFilterMode>('all')
+  const [creatingViewer, setCreatingViewer] = useState(false)
+  const [viewerErrorMsg, setViewerErrorMsg] = useState('')
+
+  const [invites, setInvites] = useState<CreatorInvite[]>([])
+  const [loading, setLoading] = useState(true)
+  const [copiedKey, setCopiedKey] = useState('')
 
   async function refreshInvites() {
     setLoading(true)
@@ -152,10 +173,11 @@ export function CreatorInvitesView() {
     }
     setIsUnlocked(false)
     setLatestInvite(null)
+    setLatestViewerInvite(null)
     setInvites([])
   }
 
-  async function handleGenerate(event: FormEvent) {
+  async function handleGenerateCreator(event: FormEvent) {
     event.preventDefault()
     const cleanName = creatorName.trim()
     if (!cleanName) {
@@ -169,7 +191,7 @@ export function CreatorInvitesView() {
       const res = await fetch('/api/invites', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ creatorName: cleanName }),
+        body: JSON.stringify({ creatorName: cleanName, kind: 'creator', discountPercent: 100 }),
       })
 
       if (res.status === 401) {
@@ -191,12 +213,15 @@ export function CreatorInvitesView() {
           id: `inv-${Date.now().toString(36)}`,
           code,
           creatorName: cleanName,
+          kind: 'creator',
           plan: 'founders',
           discountPercent: 100,
-          normalPriceUsd: 39,
+          normalPriceUsd: FOUNDERS_PRICE_USD,
           finalPriceUsd: 0,
           currency: 'USD',
           used: false,
+          maxUses: 1,
+          usesCount: 0,
           createdAt: new Date().toISOString(),
         }
       }
@@ -214,12 +239,15 @@ export function CreatorInvitesView() {
         id: `inv-${Date.now().toString(36)}`,
         code,
         creatorName: cleanName,
+        kind: 'creator',
         plan: 'founders',
         discountPercent: 100,
-        normalPriceUsd: 39,
+        normalPriceUsd: FOUNDERS_PRICE_USD,
         finalPriceUsd: 0,
         currency: 'USD',
         used: false,
+        maxUses: 1,
+        usesCount: 0,
         createdAt: new Date().toISOString(),
       }
       const next = upsertLocalInvite(created)
@@ -231,9 +259,110 @@ export function CreatorInvitesView() {
     }
   }
 
+  async function handleGenerateViewer(event: FormEvent) {
+    event.preventDefault()
+    const cleanName = viewerCreatorName.trim()
+    if (!cleanName) {
+      setViewerErrorMsg("Enter a creator's name first (e.g. Sarah).")
+      return
+    }
+    setViewerErrorMsg('')
+    setCreatingViewer(true)
+
+    const cleanCustom = viewerCustomCode.trim() || undefined
+
+    try {
+      const res = await fetch('/api/invites', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          creatorName: cleanName,
+          kind: 'viewer',
+          discountPercent: viewerDiscount,
+          customCode: cleanCustom,
+        }),
+      })
+
+      if (res.status === 401) {
+        setIsUnlocked(false)
+        setCreatingViewer(false)
+        return
+      }
+
+      let created: CreatorInvite
+      if (res.ok) {
+        const data = (await res.json()) as { invite: CreatorInvite }
+        created = data.invite
+      } else {
+        const code = generateViewerCode(
+          cleanName,
+          viewerDiscount,
+          invites.map((i) => i.code),
+          cleanCustom
+        )
+        created = {
+          id: `vwr-${Date.now().toString(36)}`,
+          code,
+          creatorName: cleanName,
+          kind: 'viewer',
+          plan: 'founders',
+          discountPercent: viewerDiscount,
+          normalPriceUsd: FOUNDERS_PRICE_USD,
+          finalPriceUsd: calculateDiscountedPriceUsd(viewerDiscount, FOUNDERS_PRICE_USD),
+          currency: 'USD',
+          used: false,
+          maxUses: null,
+          usesCount: 0,
+          redemptions: [],
+          createdAt: new Date().toISOString(),
+        }
+      }
+
+      const next = upsertLocalInvite(created)
+      setInvites(next)
+      setLatestViewerInvite(created)
+      setViewerCreatorName('')
+      setViewerCustomCode('')
+    } catch {
+      const code = generateViewerCode(
+        cleanName,
+        viewerDiscount,
+        invites.map((i) => i.code),
+        cleanCustom
+      )
+      const created: CreatorInvite = {
+        id: `vwr-${Date.now().toString(36)}`,
+        code,
+        creatorName: cleanName,
+        kind: 'viewer',
+        plan: 'founders',
+        discountPercent: viewerDiscount,
+        normalPriceUsd: FOUNDERS_PRICE_USD,
+        finalPriceUsd: calculateDiscountedPriceUsd(viewerDiscount, FOUNDERS_PRICE_USD),
+        currency: 'USD',
+        used: false,
+        maxUses: null,
+        usesCount: 0,
+        redemptions: [],
+        createdAt: new Date().toISOString(),
+      }
+      const next = upsertLocalInvite(created)
+      setInvites(next)
+      setLatestViewerInvite(created)
+      setViewerCreatorName('')
+      setViewerCustomCode('')
+    } finally {
+      setCreatingViewer(false)
+    }
+  }
+
   async function handleDelete(invite: CreatorInvite) {
-    if (invite.used) return
-    if (!window.confirm(`Delete unused invite code ${invite.code} for ${invite.creatorName}?`)) {
+    const isViewer = isViewerInvite(invite)
+    if (!isViewer && invite.used) return
+    const promptText = isViewer
+      ? `Delete reusable viewer code ${invite.code} (${invite.discountPercent}% off for ${invite.creatorName}'s viewers)?`
+      : `Delete unused invite code ${invite.code} for ${invite.creatorName}?`
+    if (!window.confirm(promptText)) {
       return
     }
     try {
@@ -248,6 +377,9 @@ export function CreatorInvitesView() {
     if (latestInvite?.code === invite.code) {
       setLatestInvite(null)
     }
+    if (latestViewerInvite?.code === invite.code) {
+      setLatestViewerInvite(null)
+    }
   }
 
   async function copyText(value: string, key: string) {
@@ -261,13 +393,53 @@ export function CreatorInvitesView() {
     }
   }
 
-  const unusedCount = useMemo(() => invites.filter((i) => !i.used).length, [invites])
-  const usedCount = useMemo(() => invites.filter((i) => i.used).length, [invites])
-  const filteredInvites = useMemo(() => {
-    if (filter === 'unused') return invites.filter((i) => !i.used)
-    if (filter === 'used') return invites.filter((i) => i.used)
-    return invites
-  }, [invites, filter])
+  const creatorInvites = useMemo(
+    () => invites.filter((i) => !isViewerInvite(i)),
+    [invites]
+  )
+  const viewerInvites = useMemo(
+    () => invites.filter((i) => isViewerInvite(i)),
+    [invites]
+  )
+
+  const unusedCreatorCount = useMemo(
+    () => creatorInvites.filter((i) => !i.used).length,
+    [creatorInvites]
+  )
+  const usedCreatorCount = useMemo(
+    () => creatorInvites.filter((i) => i.used).length,
+    [creatorInvites]
+  )
+  const filteredCreatorInvites = useMemo(() => {
+    if (creatorFilter === 'unused') return creatorInvites.filter((i) => !i.used)
+    if (creatorFilter === 'used') return creatorInvites.filter((i) => i.used)
+    return creatorInvites
+  }, [creatorInvites, creatorFilter])
+
+  const totalViewerUses = useMemo(
+    () => viewerInvites.reduce((sum, item) => sum + getInviteUsesCount(item), 0),
+    [viewerInvites]
+  )
+  const filteredViewerInvites = useMemo(() => {
+    if (viewerFilter === '10') return viewerInvites.filter((i) => i.discountPercent === 10)
+    if (viewerFilter === '20') return viewerInvites.filter((i) => i.discountPercent === 20)
+    return viewerInvites
+  }, [viewerInvites, viewerFilter])
+
+  const previewViewerCode = useMemo(() => {
+    if (!viewerCreatorName.trim() && !viewerCustomCode.trim()) {
+      return `SARAH${viewerDiscount}`
+    }
+    return generateViewerCode(
+      viewerCreatorName.trim() || 'Sarah',
+      viewerDiscount,
+      invites.map((i) => i.code),
+      viewerCustomCode.trim() || undefined
+    )
+  }, [viewerCreatorName, viewerDiscount, viewerCustomCode, invites])
+
+  const viewerFinalPrice10 = calculateDiscountedPriceUsd(10, FOUNDERS_PRICE_USD)
+  const viewerFinalPrice20 = calculateDiscountedPriceUsd(20, FOUNDERS_PRICE_USD)
 
   if (!authChecked) {
     return (
@@ -292,7 +464,8 @@ export function CreatorInvitesView() {
             Creator Invites
           </h1>
           <p className="mt-1.5 text-xs font-semibold leading-5 text-[#6b5f7e]">
-            This page is private. Enter your admin password to generate and track 100% off HaVen Founders invite codes.
+            This page is private. Enter your admin password to generate and track 100% off creator
+            invites and reusable 10% / 20% off viewer discount codes.
           </p>
 
           <form onSubmit={handleUnlock} className="mt-6 space-y-3 text-left">
@@ -393,7 +566,7 @@ export function CreatorInvitesView() {
       </header>
 
       <main className="mx-auto max-w-[1060px] px-4 py-8 sm:px-6 lg:px-8">
-        {/* Hero / Generator Card */}
+        {/* Generator 1: Single-Use 100% Off Creator Invites */}
         <section className="rounded-3xl border-2 border-[#C4B5FD] bg-white p-6 shadow-[0_14px_40px_rgba(124,92,214,0.1)] sm:p-8">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
@@ -409,7 +582,8 @@ export function CreatorInvitesView() {
                 <strong className="text-[#4C1D95]">SARAH-FREE</strong>) and their magic link.
                 Each code works <strong>once</strong>, only for the <strong>Founders plan</strong>,
                 and turns their price from <strong>${FOUNDERS_PRICE_USD} USD</strong> to{' '}
-                <strong>$0 USD</strong>. Normal Founders price stays <strong>${FOUNDERS_PRICE_USD} USD</strong> for everyone else.
+                <strong>$0 USD</strong>. Normal Founders price stays{' '}
+                <strong>${FOUNDERS_PRICE_USD} USD</strong> for everyone else.
               </p>
             </div>
 
@@ -432,7 +606,7 @@ export function CreatorInvitesView() {
             </div>
           </div>
 
-          <form onSubmit={handleGenerate} className="mt-6 flex flex-col gap-3 sm:flex-row">
+          <form onSubmit={handleGenerateCreator} className="mt-6 flex flex-col gap-3 sm:flex-row">
             <input
               type="text"
               value={creatorName}
@@ -460,7 +634,7 @@ export function CreatorInvitesView() {
             </p>
           )}
 
-          {/* Highlighted Latest Generated Invite */}
+          {/* Highlighted Latest Generated Creator Invite */}
           {latestInvite && (
             <div className="mt-6 rounded-2xl border-2 border-[#86EFAC] bg-[#DCFCE7]/50 p-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -484,7 +658,7 @@ export function CreatorInvitesView() {
                     </code>
                     <button
                       type="button"
-                      onClick={() => void copyText(latestInvite.code, `latest-code`)}
+                      onClick={() => void copyText(latestInvite.code, 'latest-code')}
                       className="inline-flex items-center gap-1 rounded-lg bg-[#EDE9FE] px-2.5 py-1 text-[11px] font-extrabold text-[#4C1D95] hover:bg-[#DDD6FE]"
                     >
                       {copiedKey === 'latest-code' ? <Check size={12} /> : <Copy size={12} />}
@@ -527,18 +701,343 @@ export function CreatorInvitesView() {
           )}
         </section>
 
-        {/* Stats + Invites Tracker Table */}
+        {/* Generator 2: Multi-Use 10% / 20% Off Viewer Codes */}
+        <section className="mt-7 rounded-3xl border-2 border-[#6EE7B7] bg-white p-6 shadow-[0_14px_40px_rgba(16,185,129,0.09)] sm:p-8">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#D1FAE5] px-3 py-1 text-xs font-extrabold text-[#065F46]">
+                <Users size={13} className="text-[#059669]" />
+                Viewer Promo Codes · Multi-Use (Unlimited) · 10% or 20% Off
+              </span>
+              <h2 className="mt-3 text-2xl font-extrabold tracking-[-0.04em] text-[#2a1a4a] sm:text-3xl">
+                Viewer Discount Code Generator
+              </h2>
+              <p className="mt-1.5 max-w-2xl text-sm font-semibold text-[#5a5566]">
+                Generate reusable discount codes for a creator&apos;s audience (like{' '}
+                <strong className="text-[#065F46]">SARAH10</strong> for 10% off or{' '}
+                <strong className="text-[#065F46]">SARAH20</strong> for 20% off). Viewer codes can
+                be used <strong>many times</strong> on the Founders plan — drop the code or magic
+                link in their video description.
+              </p>
+            </div>
+          </div>
+
+          <form onSubmit={handleGenerateViewer} className="mt-6 space-y-4">
+            {/* Discount Picker */}
+            <div className="flex flex-wrap items-center gap-2.5" role="group" aria-label="Viewer discount percentage">
+              <span className="text-xs font-extrabold uppercase tracking-[0.1em] text-[#6b5f7e]">
+                Discount:
+              </span>
+              {([10, 20] as const).map((pct) => {
+                const active = viewerDiscount === pct
+                const discountedPrice = pct === 10 ? viewerFinalPrice10 : viewerFinalPrice20
+                return (
+                  <button
+                    key={pct}
+                    type="button"
+                    onClick={() => setViewerDiscount(pct)}
+                    aria-pressed={active}
+                    className={`inline-flex items-center gap-2 rounded-2xl border-2 px-4 py-2 text-xs font-extrabold transition sm:text-sm ${
+                      active
+                        ? 'border-[#059669] bg-[#059669] text-white shadow-[0_8px_20px_rgba(5,150,105,0.24)]'
+                        : 'border-[#A7F3D0] bg-[#ECFDF5] text-[#065F46] hover:bg-[#D1FAE5]'
+                    }`}
+                  >
+                    <Percent size={14} />
+                    <span>{pct}% Off</span>
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[11px] font-black ${
+                        active ? 'bg-white/20 text-white' : 'bg-white text-[#047857]'
+                      }`}
+                    >
+                      {formatUsd(discountedPrice)} USD
+                    </span>
+                  </button>
+                )
+              })}
+              <span className="inline-flex items-center gap-1 rounded-full bg-[#f3f0fa] px-3 py-1 text-[11px] font-bold text-[#6b5f7e]">
+                <InfinityIcon size={13} />
+                Unlimited uses
+              </span>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_220px_auto]">
+              <input
+                type="text"
+                value={viewerCreatorName}
+                onChange={(event) => {
+                  setViewerCreatorName(event.target.value)
+                  if (viewerErrorMsg) setViewerErrorMsg('')
+                }}
+                placeholder="Creator's name (e.g. Sarah)"
+                aria-label="Creator's name for viewer code"
+                className="h-12 rounded-2xl border-2 border-[#A7F3D0] bg-[#fdfbff] px-4 text-sm font-bold text-[#2a1a4a] outline-none placeholder:text-[#9b8bad] focus:border-[#059669] focus:bg-white focus:ring-4 focus:ring-[#D1FAE5]"
+              />
+              <input
+                type="text"
+                value={viewerCustomCode}
+                onChange={(event) => setViewerCustomCode(event.target.value.toUpperCase())}
+                placeholder={`Optional code (${previewViewerCode})`}
+                aria-label="Custom viewer code (optional)"
+                className="h-12 rounded-2xl border-2 border-[#e4dced] bg-[#fdfbff] px-4 font-mono text-sm font-bold uppercase text-[#2a1a4a] outline-none placeholder:font-sans placeholder:normal-case placeholder:text-[#9b8bad] focus:border-[#059669] focus:bg-white focus:ring-4 focus:ring-[#D1FAE5]"
+              />
+              <button
+                type="submit"
+                disabled={creatingViewer}
+                className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-2xl bg-[#059669] px-6 text-sm font-extrabold text-white shadow-[0_10px_24px_rgba(5,150,105,0.28)] transition hover:-translate-y-0.5 hover:bg-[#047857] disabled:opacity-50"
+              >
+                <Users size={16} />
+                {creatingViewer ? 'Generating...' : `Generate ${viewerDiscount}% Off Code`}
+              </button>
+            </div>
+
+            <p className="text-xs font-semibold text-[#6b5f7e]">
+              Preview code:{' '}
+              <code className="rounded-md bg-[#ECFDF5] px-2 py-0.5 font-mono font-black text-[#065F46]">
+                {previewViewerCode}
+              </code>{' '}
+              · ${FOUNDERS_PRICE_USD} USD →{' '}
+              <strong className="text-[#065F46]">
+                {formatUsd(calculateDiscountedPriceUsd(viewerDiscount, FOUNDERS_PRICE_USD))} USD
+              </strong>{' '}
+              · Reusable by unlimited viewers
+            </p>
+          </form>
+
+          {viewerErrorMsg && (
+            <p className="mt-3 rounded-xl border border-[#F9A8D4] bg-[#FCE7F3] px-3.5 py-2 text-xs font-extrabold text-[#831843]">
+              {viewerErrorMsg}
+            </p>
+          )}
+
+          {/* Highlighted Latest Generated Viewer Code */}
+          {latestViewerInvite && (
+            <div className="mt-6 rounded-2xl border-2 border-[#6EE7B7] bg-[#ECFDF5] p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-extrabold text-[#065F46] shadow-sm">
+                  <Check size={13} />
+                  Viewer Code Ready for {latestViewerInvite.creatorName}&apos;s Audience
+                </span>
+                <span className="text-xs font-extrabold text-[#065F46]">
+                  Multi-use (Unlimited) · {latestViewerInvite.discountPercent}% Off · $
+                  {FOUNDERS_PRICE_USD} USD → {formatUsd(latestViewerInvite.finalPriceUsd)} USD
+                </span>
+              </div>
+
+              <div className="mt-4 grid gap-3 md:grid-cols-[220px_minmax(0,1fr)]">
+                <div className="rounded-xl border border-[#6EE7B7] bg-white p-3">
+                  <p className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#6b7280]">
+                    Reusable Viewer Code
+                  </p>
+                  <div className="mt-1 flex items-center justify-between gap-2">
+                    <code className="font-mono text-base font-black text-[#065F46]">
+                      {latestViewerInvite.code}
+                    </code>
+                    <button
+                      type="button"
+                      onClick={() => void copyText(latestViewerInvite.code, 'latest-viewer-code')}
+                      className="inline-flex items-center gap-1 rounded-lg bg-[#D1FAE5] px-2.5 py-1 text-[11px] font-extrabold text-[#065F46] hover:bg-[#A7F3D0]"
+                    >
+                      {copiedKey === 'latest-viewer-code' ? <Check size={12} /> : <Copy size={12} />}
+                      {copiedKey === 'latest-viewer-code' ? 'Copied' : 'Copy'}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="rounded-xl border border-[#6EE7B7] bg-white p-3">
+                  <p className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#6b7280]">
+                    Viewer Magic Link
+                  </p>
+                  <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
+                    <span className="truncate font-mono text-xs font-bold text-[#065F46]">
+                      {buildMagicInviteLink(latestViewerInvite.code)}
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void copyText(
+                            buildMagicInviteLink(latestViewerInvite.code),
+                            'latest-viewer-link'
+                          )
+                        }
+                        className="inline-flex items-center gap-1 rounded-lg bg-[#059669] px-3 py-1.5 text-[11px] font-extrabold text-white hover:bg-[#047857]"
+                      >
+                        {copiedKey === 'latest-viewer-link' ? (
+                          <Check size={12} />
+                        ) : (
+                          <Link2 size={12} />
+                        )}
+                        {copiedKey === 'latest-viewer-link' ? 'Copied Link' : 'Copy Magic Link'}
+                      </button>
+                      <Link
+                        href={`/founders?invite=${encodeURIComponent(latestViewerInvite.code)}`}
+                        className="inline-flex items-center gap-1 rounded-lg border border-[#6EE7B7] bg-[#ECFDF5] px-2.5 py-1.5 text-[11px] font-extrabold text-[#065F46] hover:bg-[#D1FAE5]"
+                      >
+                        <ExternalLink size={12} />
+                        Test
+                      </Link>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+        </section>
+
+        {/* Viewer Discount Codes Tracker Table */}
+        <section className="mt-7 rounded-3xl border border-[#A7F3D0] bg-white p-6 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#ECFDF5] pb-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-lg font-extrabold text-[#2a1a4a]">
+                Generated Viewer Codes ({viewerInvites.length})
+              </h2>
+              <span className="rounded-full bg-[#D1FAE5] px-2.5 py-0.5 text-xs font-extrabold text-[#065F46]">
+                Multi-use
+              </span>
+              <span className="rounded-full bg-[#EDE9FE] px-2.5 py-0.5 text-xs font-extrabold text-[#4C1D95]">
+                {totalViewerUses} Total {totalViewerUses === 1 ? 'Use' : 'Uses'}
+              </span>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {(['all', '10', '20'] as const).map((tab) => (
+                <button
+                  key={tab}
+                  type="button"
+                  onClick={() => setViewerFilter(tab)}
+                  className={`rounded-full px-3 py-1 text-xs font-extrabold transition ${
+                    viewerFilter === tab
+                      ? 'bg-[#059669] text-white'
+                      : 'bg-[#ECFDF5] text-[#065F46] hover:bg-[#D1FAE5]'
+                  }`}
+                >
+                  {tab === 'all' ? 'All' : `${tab}% Off`}
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={() => void refreshInvites()}
+                className="inline-flex items-center gap-1 rounded-full border border-[#e4dced] bg-white px-3 py-1 text-xs font-bold text-[#6b5f7e] hover:bg-[#FAF8FF]"
+                title="Refresh code status"
+              >
+                <RefreshCw size={12} className={loading ? 'animate-spin' : ''} />
+                Refresh
+              </button>
+            </div>
+          </div>
+
+          {filteredViewerInvites.length === 0 ? (
+            <div className="py-10 text-center">
+              <Users className="mx-auto text-[#6EE7B7]" size={32} />
+              <p className="mt-3 text-sm font-extrabold text-[#2a1a4a]">
+                {viewerInvites.length === 0
+                  ? 'No viewer codes generated yet'
+                  : `No ${viewerFilter}% off viewer codes`}
+              </p>
+              <p className="mt-1 text-xs font-semibold text-[#7b6e91]">
+                Pick 10% or 20% off above and enter a creator&apos;s name (e.g. Sarah) to generate a
+                reusable code like SARAH10.
+              </p>
+            </div>
+          ) : (
+            <div className="mt-4 space-y-3">
+              {filteredViewerInvites.map((invite) => {
+                const magicLink = buildMagicInviteLink(invite.code)
+                const codeCopied = copiedKey === `code-${invite.code}`
+                const linkCopied = copiedKey === `link-${invite.code}`
+                const usesCount = getInviteUsesCount(invite)
+
+                return (
+                  <article
+                    key={invite.id}
+                    className="flex flex-col justify-between gap-3 rounded-2xl border border-[#A7F3D0] bg-[#ECFDF5]/35 p-4 transition hover:border-[#34D399] sm:flex-row sm:items-center"
+                  >
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-sm font-extrabold text-[#2a1a4a]">
+                          {invite.creatorName}&apos;s Viewers
+                        </span>
+                        <code className="rounded-lg bg-[#D1FAE5] px-2.5 py-0.5 font-mono text-xs font-black text-[#065F46]">
+                          {invite.code}
+                        </code>
+                        <span className="inline-flex items-center gap-1 rounded-full border border-[#6EE7B7] bg-white px-2.5 py-0.5 text-[11px] font-extrabold text-[#065F46]">
+                          {invite.discountPercent}% Off ({formatUsd(invite.finalPriceUsd)} USD)
+                        </span>
+                        <span className="inline-flex items-center gap-1 rounded-full bg-[#EDE9FE] px-2.5 py-0.5 text-[11px] font-extrabold text-[#4C1D95]">
+                          <InfinityIcon size={11} />
+                          {usesCount} {usesCount === 1 ? 'use' : 'uses'}
+                        </span>
+                      </div>
+
+                      <p className="truncate font-mono text-[11px] font-semibold text-[#6b5f7e]">
+                        {magicLink}
+                      </p>
+
+                      {invite.usedAt && (
+                        <p className="flex flex-wrap items-center gap-2 text-[11px] font-bold text-[#065F46]">
+                          <span>Last used {new Date(invite.usedAt).toLocaleString()}</span>
+                          {invite.usedByEmail && <span>· {invite.usedByEmail}</span>}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => void copyText(invite.code, `code-${invite.code}`)}
+                        className="inline-flex items-center gap-1 rounded-xl border border-[#A7F3D0] bg-white px-3 py-1.5 text-xs font-extrabold text-[#065F46] hover:bg-[#ECFDF5]"
+                      >
+                        {codeCopied ? <Check size={12} /> : <Copy size={12} />}
+                        {codeCopied ? 'Copied' : 'Code'}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => void copyText(magicLink, `link-${invite.code}`)}
+                        className="inline-flex items-center gap-1 rounded-xl bg-[#D1FAE5] px-3 py-1.5 text-xs font-extrabold text-[#065F46] hover:bg-[#A7F3D0]"
+                      >
+                        {linkCopied ? <Check size={12} /> : <Link2 size={12} />}
+                        {linkCopied ? 'Copied Link' : 'Magic Link'}
+                      </button>
+
+                      <Link
+                        href={`/founders?invite=${encodeURIComponent(invite.code)}`}
+                        className="inline-flex items-center gap-1 rounded-xl border border-[#A7F3D0] bg-white px-2.5 py-1.5 text-xs font-extrabold text-[#065F46] hover:bg-[#ECFDF5]"
+                        title="Open viewer magic link"
+                      >
+                        <ExternalLink size={12} />
+                      </Link>
+
+                      <button
+                        type="button"
+                        onClick={() => void handleDelete(invite)}
+                        aria-label={`Delete viewer code ${invite.code}`}
+                        title="Delete viewer code"
+                        className="rounded-xl border border-[#e4dced] bg-white p-1.5 text-[#8f7fa5] hover:border-[#F9A8D4] hover:bg-[#FCE7F3] hover:text-[#831843]"
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
+                  </article>
+                )
+              })}
+            </div>
+          )}
+        </section>
+
+        {/* Creator Invites (100% Off) Tracker Table */}
         <section className="mt-7 rounded-3xl border border-[#e4dced] bg-white p-6 shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#f0e9f8] pb-4">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-lg font-extrabold text-[#2a1a4a]">
-                Generated Creator Invites ({invites.length})
+                Generated Creator Invites ({creatorInvites.length})
               </h2>
               <span className="rounded-full bg-[#DCFCE7] px-2.5 py-0.5 text-xs font-extrabold text-[#14532D]">
-                {unusedCount} Unused
+                {unusedCreatorCount} Unused
               </span>
               <span className="rounded-full bg-[#FCE7F3] px-2.5 py-0.5 text-xs font-extrabold text-[#831843]">
-                {usedCount} Used
+                {usedCreatorCount} Used
               </span>
             </div>
 
@@ -547,9 +1046,9 @@ export function CreatorInvitesView() {
                 <button
                   key={tab}
                   type="button"
-                  onClick={() => setFilter(tab)}
+                  onClick={() => setCreatorFilter(tab)}
                   className={`rounded-full px-3 py-1 text-xs font-extrabold capitalize transition ${
-                    filter === tab
+                    creatorFilter === tab
                       ? 'bg-[#8B5CF6] text-white'
                       : 'bg-[#EDE9FE] text-[#4C1D95] hover:bg-[#DDD6FE]'
                   }`}
@@ -569,21 +1068,22 @@ export function CreatorInvitesView() {
             </div>
           </div>
 
-          {filteredInvites.length === 0 ? (
+          {filteredCreatorInvites.length === 0 ? (
             <div className="py-12 text-center">
               <Gift className="mx-auto text-[#C4B5FD]" size={32} />
               <p className="mt-3 text-sm font-extrabold text-[#2a1a4a]">
-                {invites.length === 0
+                {creatorInvites.length === 0
                   ? 'No creator invites generated yet'
-                  : `No ${filter} invites`}
+                  : `No ${creatorFilter} invites`}
               </p>
               <p className="mt-1 text-xs font-semibold text-[#7b6e91]">
-                Type a creator&apos;s name above (e.g. Sarah) to generate their unique SARAH-FREE code and magic link.
+                Type a creator&apos;s name above (e.g. Sarah) to generate their unique SARAH-FREE
+                code and magic link.
               </p>
             </div>
           ) : (
             <div className="mt-4 space-y-3">
-              {filteredInvites.map((invite) => {
+              {filteredCreatorInvites.map((invite) => {
                 const magicLink = buildMagicInviteLink(invite.code)
                 const codeCopied = copiedKey === `code-${invite.code}`
                 const linkCopied = copiedKey === `link-${invite.code}`

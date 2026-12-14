@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { isInviteExhausted, type ViewerDiscountPercent } from '@/lib/creatorInvites'
 import { isInvitesAdminRequest } from '@/lib/invitesAdminAuth'
 import {
   serverCreateInvite,
+  serverCreateViewerInvite,
   serverDeleteInvite,
   serverFindInvite,
   serverListInvites,
@@ -12,7 +14,7 @@ export const dynamic = 'force-dynamic'
 export async function GET(request: NextRequest) {
   const code = request.nextUrl.searchParams.get('code')
 
-  // Single-code lookup is PUBLIC so /founders?invite=CODE can validate a creator's magic link
+  // Single-code lookup is PUBLIC so /founders?invite=CODE can validate creator & viewer links
   if (code) {
     const invite = serverFindInvite(code)
     if (!invite) {
@@ -21,7 +23,7 @@ export async function GET(request: NextRequest) {
         { status: 200 }
       )
     }
-    if (invite.used) {
+    if (isInviteExhausted(invite)) {
       return NextResponse.json(
         { valid: false, reason: 'used', invite },
         { status: 200 }
@@ -53,7 +55,12 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const body = (await request.json()) as { creatorName?: string }
+    const body = (await request.json()) as {
+      creatorName?: string
+      kind?: 'creator' | 'viewer'
+      discountPercent?: number
+      customCode?: string
+    }
     const creatorName = (body?.creatorName ?? '').trim()
     if (!creatorName) {
       return NextResponse.json(
@@ -61,6 +68,23 @@ export async function POST(request: NextRequest) {
         { status: 400 }
       )
     }
+
+    const isViewer =
+      body?.kind === 'viewer' ||
+      body?.discountPercent === 10 ||
+      body?.discountPercent === 20
+
+    if (isViewer) {
+      const pct = body?.discountPercent === 20 ? 20 : 10
+      const discountPercent: ViewerDiscountPercent = pct
+      const invite = serverCreateViewerInvite(
+        creatorName,
+        discountPercent,
+        typeof body?.customCode === 'string' ? body.customCode : undefined
+      )
+      return NextResponse.json({ invite }, { status: 201 })
+    }
+
     const invite = serverCreateInvite(creatorName)
     return NextResponse.json({ invite }, { status: 201 })
   } catch {

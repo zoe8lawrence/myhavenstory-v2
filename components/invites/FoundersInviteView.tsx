@@ -12,13 +12,19 @@ import {
   Library,
   Mail,
   PenLine,
+  Percent,
   Sparkles,
   Store,
   Tag,
 } from 'lucide-react'
 import {
+  calculateDiscountedPriceUsd,
+  formatUsd,
   FOUNDERS_CURRENCY,
   FOUNDERS_PRICE_USD,
+  getInviteUsesCount,
+  isInviteExhausted,
+  isViewerInvite,
   loadLocalInvites,
   normalizeInviteCode,
   upsertLocalInvite,
@@ -98,18 +104,24 @@ export function FoundersInviteView() {
         }
 
         if (data.invite) {
-          // Enforce single-use across both server and localStorage
-          const isUsed = data.invite.used || Boolean(localMatch?.used)
+          const viewerCode = isViewerInvite(data.invite)
+          // Enforce single-use for creator codes; viewer codes remain reusable
+          const isUsed = viewerCode ? false : data.invite.used || Boolean(localMatch?.used)
           const mergedInvite: CreatorInvite = {
             ...data.invite,
+            kind: viewerCode ? 'viewer' : 'creator',
             used: isUsed,
+            usesCount: Math.max(
+              getInviteUsesCount(data.invite),
+              localMatch ? getInviteUsesCount(localMatch) : 0
+            ),
             usedAt: data.invite.usedAt ?? localMatch?.usedAt,
             usedByEmail: data.invite.usedByEmail ?? localMatch?.usedByEmail,
             founderNumber: data.invite.founderNumber ?? localMatch?.founderNumber,
           }
           upsertLocalInvite(mergedInvite)
 
-          if (isUsed || data.reason === 'used') {
+          if (isInviteExhausted(mergedInvite) || data.reason === 'used') {
             setInviteStatus({ state: 'used', code: normalized, invite: mergedInvite })
             return
           }
@@ -126,7 +138,7 @@ export function FoundersInviteView() {
     }
 
     if (localMatch) {
-      if (localMatch.used) {
+      if (isInviteExhausted(localMatch)) {
         setInviteStatus({ state: 'used', code: normalized, invite: localMatch })
       } else if (localMatch.plan !== 'founders') {
         setInviteStatus({ state: 'invalid', code: normalized })
@@ -172,6 +184,7 @@ export function FoundersInviteView() {
     event.preventDefault()
     if (inviteStatus.state !== 'valid') return
     const activeInvite = inviteStatus.invite
+    if (isViewerInvite(activeInvite)) return
 
     // Double-check localStorage single-use guard before redeeming
     const localCheck = loadLocalInvites().find(
@@ -224,6 +237,7 @@ export function FoundersInviteView() {
       const redeemedInvite: CreatorInvite = {
         ...activeInvite,
         used: true,
+        usesCount: 1,
         usedAt: new Date().toISOString(),
         usedByEmail: cleanEmail || undefined,
         founderNumber: assignedNumber,
@@ -269,7 +283,64 @@ export function FoundersInviteView() {
     }
   }
 
-  const hasValidInvite = inviteStatus.state === 'valid'
+  async function handleViewerWaitlistSubmitted(info: { email: string; founderNumber: number }) {
+    if (inviteStatus.state !== 'valid' || !isViewerInvite(inviteStatus.invite)) return
+    const activeInvite = inviteStatus.invite
+    const nowIso = new Date().toISOString()
+
+    try {
+      const res = await fetch('/api/invites/redeem', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          code: activeInvite.code,
+          email: info.email,
+          founderNumber: info.founderNumber,
+        }),
+      })
+      if (res.ok) {
+        const data = (await res.json()) as { invite?: CreatorInvite }
+        if (data.invite) {
+          upsertLocalInvite(data.invite)
+          setInviteStatus({ state: 'valid', invite: data.invite })
+          return
+        }
+      }
+    } catch {
+      // fall back to local counter update
+    }
+
+    const updatedLocal: CreatorInvite = {
+      ...activeInvite,
+      kind: 'viewer',
+      used: false,
+      usesCount: getInviteUsesCount(activeInvite) + 1,
+      usedAt: nowIso,
+      usedByEmail: info.email,
+      founderNumber: info.founderNumber,
+      redemptions: [
+        { email: info.email, usedAt: nowIso, founderNumber: info.founderNumber },
+        ...(activeInvite.redemptions ?? []),
+      ],
+    }
+    upsertLocalInvite(updatedLocal)
+    setInviteStatus({ state: 'valid', invite: updatedLocal })
+  }
+
+  const activeValidInvite = inviteStatus.state === 'valid' ? inviteStatus.invite : null
+  const isFreeCreatorInvite = Boolean(activeValidInvite && !isViewerInvite(activeValidInvite))
+  const isViewerDiscount = Boolean(activeValidInvite && isViewerInvite(activeValidInvite))
+  const viewerDiscountPercent = isViewerDiscount && activeValidInvite ? activeValidInvite.discountPercent : 0
+  const viewerFinalPrice = isViewerDiscount && activeValidInvite
+    ? activeValidInvite.finalPriceUsd ??
+      calculateDiscountedPriceUsd(activeValidInvite.discountPercent, FOUNDERS_PRICE_USD)
+    : FOUNDERS_PRICE_USD
+  const viewerFormattedPrice = formatUsd(viewerFinalPrice)
+
+  const waitlistPlanLabel =
+    isViewerDiscount && activeValidInvite
+      ? `Writer Studio Founder — ${viewerFormattedPrice} ${FOUNDERS_CURRENCY} (Code: ${activeValidInvite.code} · ${viewerDiscountPercent}% Off)`
+      : `Writer Studio Founder — $${FOUNDERS_PRICE_USD} ${FOUNDERS_CURRENCY}`
 
   return (
     <div className="min-h-screen bg-[#fdfbff] text-[#2a1a4a]">
@@ -333,7 +404,8 @@ export function FoundersInviteView() {
               You&apos;re Founding Writer #{claimedResult.founderNumber}
             </p>
             <p className="mx-auto mt-2 max-w-md text-sm font-semibold text-[#5a5566]">
-              Your single-use creator invite has been redeemed and Writer Studio is now unlocked forever ($0 {FOUNDERS_CURRENCY}).
+              Your single-use creator invite has been redeemed and Writer Studio is now unlocked
+              forever ($0 {FOUNDERS_CURRENCY}).
               {claimedResult.email ? ` Saved with ${claimedResult.email}.` : ''}
             </p>
 
@@ -363,22 +435,45 @@ export function FoundersInviteView() {
           </section>
         ) : (
           <>
-            {/* Status Banners for Invite Code */}
-            {inviteStatus.state === 'valid' && (
+            {/* Status Banners for Invite / Viewer Code */}
+            {isFreeCreatorInvite && activeValidInvite && (
               <div className="mb-5 rounded-2xl border-2 border-[#86EFAC] bg-[#DCFCE7]/65 p-4 text-[#14532D] shadow-sm">
                 <div className="flex flex-wrap items-center gap-2">
                   <Gift size={18} />
                   <p className="text-sm font-extrabold">
-                    Welcome, {inviteStatus.invite.creatorName}! Creator Invite{' '}
+                    Welcome, {activeValidInvite.creatorName}! Creator Invite{' '}
                     <code className="rounded bg-white px-2 py-0.5 font-mono text-xs">
-                      {inviteStatus.invite.code}
+                      {activeValidInvite.code}
                     </code>{' '}
                     applied — 100% OFF!
                   </p>
                 </div>
                 <p className="mt-1 text-xs font-semibold">
-                  Your single-use Founders invite waives the ${FOUNDERS_PRICE_USD} {FOUNDERS_CURRENCY} fee. You pay{' '}
-                  <strong>$0 {FOUNDERS_CURRENCY}</strong>.
+                  Your single-use Founders invite waives the ${FOUNDERS_PRICE_USD}{' '}
+                  {FOUNDERS_CURRENCY} fee. You pay <strong>$0 {FOUNDERS_CURRENCY}</strong>.
+                </p>
+              </div>
+            )}
+
+            {isViewerDiscount && activeValidInvite && (
+              <div className="mb-5 rounded-2xl border-2 border-[#6EE7B7] bg-[#ECFDF5] p-4 text-[#065F46] shadow-sm">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Percent size={18} />
+                  <p className="text-sm font-extrabold">
+                    Viewer Discount{' '}
+                    <code className="rounded bg-white px-2 py-0.5 font-mono text-xs">
+                      {activeValidInvite.code}
+                    </code>{' '}
+                    applied — {viewerDiscountPercent}% OFF!
+                  </p>
+                </div>
+                <p className="mt-1 text-xs font-semibold">
+                  Courtesy of {activeValidInvite.creatorName}: your Founders one-time price drops
+                  from ${FOUNDERS_PRICE_USD} {FOUNDERS_CURRENCY} to{' '}
+                  <strong>
+                    {viewerFormattedPrice} {FOUNDERS_CURRENCY}
+                  </strong>
+                  .
                 </p>
               </div>
             )}
@@ -392,7 +487,8 @@ export function FoundersInviteView() {
                   </p>
                 </div>
                 <p className="mt-1 text-xs font-semibold">
-                  Each creator invite code works only once for the Founders plan. Normal Founders pricing (${FOUNDERS_PRICE_USD} {FOUNDERS_CURRENCY}) applies below.
+                  Each creator invite code works only once for the Founders plan. Normal Founders
+                  pricing (${FOUNDERS_PRICE_USD} {FOUNDERS_CURRENCY}) applies below.
                 </p>
               </div>
             )}
@@ -402,21 +498,26 @@ export function FoundersInviteView() {
                 <div className="flex items-center gap-2">
                   <AlertCircle size={18} />
                   <p className="text-sm font-extrabold">
-                    Invalid invite code ({inviteStatus.code}).
+                    Invalid code ({inviteStatus.code}).
                   </p>
                 </div>
                 <p className="mt-1 text-xs font-semibold">
-                  Check the code spelling or contact Zoë for a fresh creator invite link. Normal Founders pricing (${FOUNDERS_PRICE_USD} {FOUNDERS_CURRENCY}) applies below.
+                  Check the code spelling or contact Zoë for a fresh link. Normal Founders pricing
+                  (${FOUNDERS_PRICE_USD} {FOUNDERS_CURRENCY}) applies below.
                 </p>
               </div>
             )}
 
-            {/* Main Founders 100 Card (USD Only: $39 USD normal, $0 USD with valid single-use creator invite) */}
+            {/* Main Founders 100 Card */}
             <section className="rounded-3xl border-2 border-[#5f42b5] bg-gradient-to-b from-[#7c5cd6] to-[#5837b0] p-7 text-white shadow-[0_24px_54px_rgba(124,92,214,0.32)] sm:p-9">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1 text-[11px] font-extrabold uppercase tracking-[0.08em] text-[#5b3bb3]">
                   <Sparkles size={13} />
-                  {hasValidInvite ? 'CREATOR INVITE — 100% OFF' : 'FOUNDERS 100 — ONE-TIME'}
+                  {isFreeCreatorInvite
+                    ? 'CREATOR INVITE — 100% OFF'
+                    : isViewerDiscount
+                      ? `VIEWER DISCOUNT — ${viewerDiscountPercent}% OFF`
+                      : 'FOUNDERS 100 — ONE-TIME'}
                 </span>
                 <span className="rounded-full bg-white/20 px-3 py-1 text-xs font-extrabold text-white">
                   {entitlement.spotsLeft} Founder spots left
@@ -426,13 +527,11 @@ export function FoundersInviteView() {
               <h1 className="mt-4 text-3xl font-extrabold tracking-[-0.04em] text-white sm:text-4xl">
                 HaVen Writer Studio — Founders
               </h1>
-              <p className="mt-2 text-sm font-semibold text-[#ede3fc]">
-                {PRICING_TAGLINE}
-              </p>
+              <p className="mt-2 text-sm font-semibold text-[#ede3fc]">{PRICING_TAGLINE}</p>
 
-              {/* Price Display: $39 USD normal OR $0 USD with valid creator invite */}
+              {/* Price Display: $39 normal, $35.10 / $31.20 with viewer code, OR $0 with creator invite */}
               <div className="mt-6 flex flex-wrap items-baseline gap-3">
-                {hasValidInvite ? (
+                {isFreeCreatorInvite ? (
                   <>
                     <span className="text-5xl font-extrabold tracking-[-0.04em] text-white">
                       $0
@@ -445,6 +544,21 @@ export function FoundersInviteView() {
                     </span>
                     <span className="rounded-full bg-[#DCFCE7] px-3 py-0.5 text-xs font-black text-[#14532D]">
                       100% OFF
+                    </span>
+                  </>
+                ) : isViewerDiscount ? (
+                  <>
+                    <span className="text-5xl font-extrabold tracking-[-0.04em] text-white">
+                      {viewerFormattedPrice}
+                    </span>
+                    <span className="text-sm font-extrabold uppercase tracking-[0.08em] text-[#d9f5e5]">
+                      {FOUNDERS_CURRENCY}
+                    </span>
+                    <span className="text-xl font-extrabold text-[#e3d3fb] line-through">
+                      ${FOUNDERS_PRICE_USD} {FOUNDERS_CURRENCY}
+                    </span>
+                    <span className="rounded-full bg-[#D1FAE5] px-3 py-0.5 text-xs font-black text-[#065F46]">
+                      {viewerDiscountPercent}% OFF
                     </span>
                   </>
                 ) : (
@@ -472,7 +586,7 @@ export function FoundersInviteView() {
                 ))}
               </ul>
 
-              {hasValidInvite ? (
+              {isFreeCreatorInvite && activeValidInvite ? (
                 <form onSubmit={handleClaimFreeInvite} className="mt-7 space-y-3">
                   <label className="relative block">
                     <Mail
@@ -505,33 +619,42 @@ export function FoundersInviteView() {
                       : 'Claim Free Founders Spot — $0 USD'}
                   </button>
                   <p className="text-center text-[11px] font-bold text-[#e3d3fb]">
-                    Single-use creator code ({inviteStatus.invite.code}) · Cannot be reused once claimed
+                    Single-use creator code ({activeValidInvite.code}) · Cannot be reused once
+                    claimed
                   </p>
                 </form>
               ) : (
-                <div className="mt-7">
+                <div className="mt-7 space-y-2">
                   <button
                     type="button"
                     onClick={() => setWaitlistOpen(true)}
                     className="flex w-full items-center justify-center gap-2 rounded-2xl bg-white px-5 py-4 text-sm font-extrabold text-[#5b3bb3] shadow-[0_12px_28px_rgba(42,26,74,0.24)] transition hover:-translate-y-0.5 hover:bg-[#f6effe]"
                   >
-                    Claim Founder — ${FOUNDERS_PRICE_USD} {FOUNDERS_CURRENCY}
+                    {isViewerDiscount
+                      ? `Claim Founder — ${viewerFormattedPrice} ${FOUNDERS_CURRENCY} (${viewerDiscountPercent}% Off)`
+                      : `Claim Founder — $${FOUNDERS_PRICE_USD} ${FOUNDERS_CURRENCY}`}
                   </button>
+                  {isViewerDiscount && activeValidInvite && (
+                    <p className="text-center text-[11px] font-bold text-[#d9f5e5]">
+                      Viewer code {activeValidInvite.code} applied · Locks in your{' '}
+                      {viewerDiscountPercent}% off Founders discount
+                    </p>
+                  )}
                 </div>
               )}
             </section>
 
-            {/* Manual Invite Code Box */}
+            {/* Manual Invite / Viewer Code Box */}
             <section className="mt-6 rounded-2xl border border-[#e4dced] bg-white p-5 shadow-sm">
               <p className="text-xs font-extrabold uppercase tracking-[0.12em] text-[#7b6e91]">
-                Have a Creator Invite Code?
+                Have a Creator or Viewer Code?
               </p>
               <form onSubmit={handleApplyCode} className="mt-2.5 flex flex-col gap-2 sm:flex-row">
                 <input
                   type="text"
                   value={codeInput}
                   onChange={(event) => setCodeInput(event.target.value.toUpperCase())}
-                  placeholder="Enter code (e.g. SARAH-FREE)"
+                  placeholder="Enter code (e.g. SARAH-FREE or SARAH10)"
                   className="h-11 flex-1 rounded-xl border border-[#ded2ed] bg-[#fdfbff] px-3.5 font-mono text-sm font-bold uppercase text-[#2a1a4a] outline-none placeholder:font-sans placeholder:normal-case placeholder:text-[#9b8bad] focus:border-[#8B5CF6] focus:bg-white"
                 />
                 <button
@@ -542,7 +665,8 @@ export function FoundersInviteView() {
                 </button>
               </form>
               <p className="mt-2 text-[11px] font-semibold text-[#8f7fa5]">
-                Creator invite codes are single-use and 100% off ($0 USD) for the Founders plan only.
+                Creator invite codes are single-use (100% off). Viewer codes give 10% or 20% off
+                the Founders plan and can be used multiple times.
               </p>
             </section>
           </>
@@ -551,9 +675,10 @@ export function FoundersInviteView() {
 
       <WaitlistModal
         open={waitlistOpen}
-        planLabel={`Writer Studio Founder — $${FOUNDERS_PRICE_USD} ${FOUNDERS_CURRENCY}`}
+        planLabel={waitlistPlanLabel}
         currency="USD"
         onClose={() => setWaitlistOpen(false)}
+        onSubmitted={(info) => void handleViewerWaitlistSubmitted(info)}
       />
     </div>
   )

@@ -2,9 +2,16 @@ import fs from 'fs'
 import os from 'os'
 import path from 'path'
 import {
+  calculateDiscountedPriceUsd,
+  FOUNDERS_PRICE_USD,
   generateCreatorCode,
+  generateViewerCode,
+  getInviteUsesCount,
+  isInviteExhausted,
+  isViewerInvite,
   normalizeInviteCode,
   type CreatorInvite,
+  type ViewerDiscountPercent,
 } from '@/lib/creatorInvites'
 
 const STORE_FILE = path.join(os.tmpdir(), 'haven-creator-invites-store.json')
@@ -67,12 +74,48 @@ export function serverCreateInvite(creatorName: string): CreatorInvite {
     id: `inv-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
     code,
     creatorName: cleanName,
+    kind: 'creator',
     plan: 'founders',
     discountPercent: 100,
-    normalPriceUsd: 39,
+    normalPriceUsd: FOUNDERS_PRICE_USD,
     finalPriceUsd: 0,
     currency: 'USD',
     used: false,
+    maxUses: 1,
+    usesCount: 0,
+    createdAt: new Date().toISOString(),
+  }
+  writeInvitesToDisk([created, ...existing])
+  return created
+}
+
+export function serverCreateViewerInvite(
+  creatorName: string,
+  discountPercent: ViewerDiscountPercent,
+  customCode?: string
+): CreatorInvite {
+  const cleanName = creatorName.trim() || 'Creator'
+  const existing = readInvitesFromDisk()
+  const code = generateViewerCode(
+    cleanName,
+    discountPercent,
+    existing.map((i) => i.code),
+    customCode
+  )
+  const created: CreatorInvite = {
+    id: `vwr-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+    code,
+    creatorName: cleanName,
+    kind: 'viewer',
+    plan: 'founders',
+    discountPercent,
+    normalPriceUsd: FOUNDERS_PRICE_USD,
+    finalPriceUsd: calculateDiscountedPriceUsd(discountPercent, FOUNDERS_PRICE_USD),
+    currency: 'USD',
+    used: false,
+    maxUses: null,
+    usesCount: 0,
+    redemptions: [],
     createdAt: new Date().toISOString(),
   }
   writeInvitesToDisk([created, ...existing])
@@ -84,7 +127,9 @@ export function serverDeleteInvite(rawCode: string): boolean {
   if (!target) return false
   const existing = readInvitesFromDisk()
   const found = existing.find((item) => normalizeInviteCode(item.code) === target)
-  if (!found || found.used) return false
+  if (!found) return false
+  // Allow revoking any viewer code, or unused single-use creator codes
+  if (!isViewerInvite(found) && found.used) return false
   writeInvitesToDisk(existing.filter((item) => normalizeInviteCode(item.code) !== target))
   return true
 }
@@ -117,7 +162,7 @@ export function serverRedeemInvite(
       invite: found,
     }
   }
-  if (found.used) {
+  if (isInviteExhausted(found)) {
     return {
       ok: false,
       status: 409,
@@ -126,15 +171,45 @@ export function serverRedeemInvite(
     }
   }
 
-  const usedCount = existing.filter((i) => i.used).length
+  const nowIso = new Date().toISOString()
+  const cleanEmail = email?.trim().toLowerCase() || undefined
+  const usedCount = existing.filter((i) => !isViewerInvite(i) && i.used).length
   const assignedNumber =
     typeof founderNumber === 'number' && founderNumber > 0 ? founderNumber : usedCount + 1
 
+  if (isViewerInvite(found)) {
+    const nextUsesCount = getInviteUsesCount(found) + 1
+    const nextRedemptions = [
+      {
+        email: cleanEmail,
+        usedAt: nowIso,
+        founderNumber: assignedNumber,
+      },
+      ...(found.redemptions ?? []),
+    ]
+    const redeemed: CreatorInvite = {
+      ...found,
+      kind: 'viewer',
+      used: false,
+      maxUses: found.maxUses ?? null,
+      usesCount: nextUsesCount,
+      redemptions: nextRedemptions,
+      usedAt: nowIso,
+      usedByEmail: cleanEmail ?? found.usedByEmail,
+      founderNumber: assignedNumber,
+    }
+    const updated = existing.map((item, i) => (i === idx ? redeemed : item))
+    writeInvitesToDisk(updated)
+    return { ok: true, status: 200, invite: redeemed }
+  }
+
   const redeemed: CreatorInvite = {
     ...found,
+    kind: 'creator',
     used: true,
-    usedAt: new Date().toISOString(),
-    usedByEmail: email?.trim().toLowerCase() || undefined,
+    usesCount: 1,
+    usedAt: nowIso,
+    usedByEmail: cleanEmail,
     founderNumber: assignedNumber,
   }
   const updated = existing.map((item, i) => (i === idx ? redeemed : item))
