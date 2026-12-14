@@ -341,27 +341,27 @@ export function FoundersInviteView() {
       : `Writer Studio Founder — $${FOUNDERS_PRICE_USD} ${FOUNDERS_CURRENCY}`
 
   return (
-    <div className="min-h-screen bg-[#F3F0FF] text-[#4A3B7A]">
+    <div className="min-h-screen bg-[#FAF6F0] text-[#2C1E16]">
       <SiteNav active="none" maxWidthClass="max-w-[1360px]" />
 
       <main className="mx-auto max-w-[780px] px-4 py-10 sm:px-6">
         {/* Claimed Success State */}
         {claimedResult ? (
-          <section className="rounded-2xl border border-[#DDD5F7] bg-[#FFFFFF] p-7 text-center shadow-[0_14px_38px_rgba(74,59,122,0.08)]">
-            <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-[#E6E0FF] text-[#4A3B7A]">
+          <section className="rounded-2xl border border-[#E8DDD1] bg-[#FFFDF9] p-7 text-center shadow-[0_14px_38px_rgba(44,30,22,0.08)]">
+            <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-[#F6E9EB] text-[#2C1E16]">
               <Check size={28} strokeWidth={2.5} />
             </span>
-            <span className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-[#E6E0FF] px-3.5 py-1 text-xs font-bold text-[#4A3B7A]">
-              <Award size={14} className="text-[#B8A9E6]" />
+            <span className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-[#F6E9EB] px-3.5 py-1 text-xs font-bold text-[#2C1E16]">
+              <Award size={14} className="text-[#C98992]" />
               Creator Invite Redeemed ({claimedResult.code}) · $0 USD
             </span>
-            <h1 className="font-serif-brand mt-3 text-[28px] font-bold leading-tight text-[#4A3B7A]">
+            <h1 className="font-serif-brand mt-3 text-[28px] font-bold leading-tight text-[#2C1E16]">
               Welcome to HaVen, {claimedResult.creatorName}!
             </h1>
-            <p className="mt-2 text-lg font-bold text-[#4A3B7A]">
+            <p className="mt-2 text-lg font-bold text-[#8F4F59]">
               You&apos;re Founding Writer #{claimedResult.founderNumber}
             </p>
-            <p className="mx-auto mt-2 max-w-md text-sm font-medium text-[#6B5B9A]">
+            <p className="mx-auto mt-2 max-w-md text-sm font-medium text-[#6E5A4E]">
               Your single-use creator invite has been redeemed and Writer Studio is now unlocked
               forever ($0 {FOUNDERS_CURRENCY}).
               {claimedResult.email ? ` Saved with ${claimedResult.email}.` : ''}
@@ -370,21 +370,21 @@ export function FoundersInviteView() {
             <div className="mt-6 flex flex-wrap justify-center gap-3">
               <Link
                 href="/write"
-                className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#4A3B7A] px-5 text-sm font-bold text-[#FFFFFF] transition hover:bg-[#3A2D63]"
+                className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#2C1E16] px-5 text-sm font-bold text-[#FFFDF9] transition hover:bg-[#1E140E]"
               >
                 <PenLine size={16} />
                 Open HaVen Write
               </Link>
               <Link
                 href="/boards"
-                className="inline-flex h-10 items-center gap-2 rounded-xl border border-[#C9BFEF] bg-[#F3F0FF] px-5 text-sm font-bold text-[#4A3B7A] hover:border-[#B8A9E6]"
+                className="inline-flex h-10 items-center gap-2 rounded-xl border border-[#D8C9B8] bg-[#FAF6F0] px-5 text-sm font-bold text-[#2C1E16] hover:border-[#C98992]"
               >
                 <LayoutGrid size={16} />
                 Open Boards
               </Link>
               <Link
                 href="/library"
-                className="inline-flex h-10 items-center gap-2 rounded-xl border border-[#DDD5F7] bg-[#FFFFFF] px-5 text-sm font-bold text-[#6B5B9A] hover:text-[#4A3B7A]"
+                className="inline-flex h-10 items-center gap-2 rounded-xl border border-[#E8DDD1] bg-[#FFFDF9] px-5 text-sm font-bold text-[#6E5A4E] hover:text-[#2C1E16]"
               >
                 <Library size={16} />
                 Go to Library
@@ -395,18 +395,18 @@ export function FoundersInviteView() {
           <>
             {/* Status Banners for Invite / Viewer Code */}
             {isFreeCreatorInvite && activeValidInvite && (
-              <div className="mb-5 rounded-2xl border border-[#B8A9E6] bg-[#E6E0FF] p-5 text-[#4A3B7A]">
+              <div className="mb-5 rounded-2xl border border-[#C98992] bg-[#F6E9EB] p-5 text-[#2C1E16]">
                 <div className="flex flex-wrap items-center gap-2">
-                  <Gift size={18} className="text-[#B8A9E6]" />
+                  <Gift size={18} className="text-[#C98992]" />
                   <p className="text-sm font-bold">
                     Welcome, {activeValidInvite.creatorName}! Creator Invite{' '}
-                    <code className="rounded bg-[#FFFFFF] px-2 py-0.5 font-mono text-xs">
+                    <code className="rounded bg-[#FFFDF9] px-2 py-0.5 font-mono text-xs">
                       {activeValidInvite.code}
                     </code>{' '}
                     applied — 100% OFF!
                   </p>
                 </div>
-                <p className="mt-1 text-xs font-semibold text-[#6B5B9A]">
+                <p className="mt-1 text-xs font-semibold text-[#5A473C]">
                   Your single-use Founders invite waives the ${FOUNDERS_PRICE_USD}{' '}
                   {FOUNDERS_CURRENCY} fee. You pay <strong>$0 {FOUNDERS_CURRENCY}</strong>.
                 </p>
@@ -414,18 +414,18 @@ export function FoundersInviteView() {
             )}
 
             {isViewerDiscount && activeValidInvite && (
-              <div className="mb-5 rounded-2xl border border-[#B8A9E6] bg-[#E6E0FF] p-5 text-[#4A3B7A]">
+              <div className="mb-5 rounded-2xl border border-[#C98992] bg-[#F6E9EB] p-5 text-[#2C1E16]">
                 <div className="flex flex-wrap items-center gap-2">
-                  <Percent size={18} className="text-[#B8A9E6]" />
+                  <Percent size={18} className="text-[#C98992]" />
                   <p className="text-sm font-bold">
                     Viewer Discount{' '}
-                    <code className="rounded bg-[#FFFFFF] px-2 py-0.5 font-mono text-xs">
+                    <code className="rounded bg-[#FFFDF9] px-2 py-0.5 font-mono text-xs">
                       {activeValidInvite.code}
                     </code>{' '}
                     applied — {viewerDiscountPercent}% OFF!
                   </p>
                 </div>
-                <p className="mt-1 text-xs font-semibold text-[#6B5B9A]">
+                <p className="mt-1 text-xs font-semibold text-[#5A473C]">
                   Courtesy of {activeValidInvite.creatorName}: your Founders one-time price drops
                   from ${FOUNDERS_PRICE_USD} {FOUNDERS_CURRENCY} to{' '}
                   <strong>
@@ -437,7 +437,7 @@ export function FoundersInviteView() {
             )}
 
             {inviteStatus.state === 'used' && (
-              <div className="mb-5 rounded-2xl border border-[#B8A9E6] bg-[#E6E0FF] p-5 text-[#4A3B7A]">
+              <div className="mb-5 rounded-2xl border border-[#C98992] bg-[#F6E9EB] p-5 text-[#8F4F59]">
                 <div className="flex items-center gap-2">
                   <AlertCircle size={18} />
                   <p className="text-sm font-bold">
@@ -452,7 +452,7 @@ export function FoundersInviteView() {
             )}
 
             {inviteStatus.state === 'invalid' && (
-              <div className="mb-5 rounded-2xl border border-[#B8A9E6] bg-[#E6E0FF] p-5 text-[#4A3B7A]">
+              <div className="mb-5 rounded-2xl border border-[#C98992] bg-[#F6E9EB] p-5 text-[#8F4F59]">
                 <div className="flex items-center gap-2">
                   <AlertCircle size={18} />
                   <p className="text-sm font-bold">
@@ -467,70 +467,70 @@ export function FoundersInviteView() {
             )}
 
             {/* Main Founders 100 Card */}
-            <section className="rounded-2xl border border-[#4A3B7A] bg-[#4A3B7A] p-7 text-[#FFFFFF] shadow-[0_18px_44px_rgba(74,59,122,0.2)]">
+            <section className="rounded-2xl border border-[#2C1E16] bg-[#2C1E16] p-7 text-[#FFFDF9] shadow-[0_18px_44px_rgba(44,30,22,0.2)]">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E6E0FF] px-3.5 py-1 text-[11px] font-bold uppercase tracking-[0.08em] text-[#4A3B7A]">
-                  <Sparkles size={13} className="text-[#B8A9E6]" />
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F6E9EB] px-3.5 py-1 text-[11px] font-bold uppercase tracking-[0.08em] text-[#2C1E16]">
+                  <Sparkles size={13} className="text-[#C98992]" />
                   {isFreeCreatorInvite
                     ? 'CREATOR INVITE — 100% OFF'
                     : isViewerDiscount
                       ? `VIEWER DISCOUNT — ${viewerDiscountPercent}% OFF`
                       : 'FOUNDERS 100 — ONE-TIME'}
                 </span>
-                <span className="rounded-full bg-white/15 px-3 py-1 text-xs font-bold text-[#FFFFFF]">
+                <span className="rounded-full bg-white/15 px-3 py-1 text-xs font-bold text-[#FFFDF9]">
                   {entitlement.spotsLeft} Founder spots left
                 </span>
               </div>
 
-              <h1 className="font-serif-brand mt-4 text-[28px] font-bold leading-tight text-[#FFFFFF]">
+              <h1 className="font-serif-brand mt-4 text-[28px] font-bold leading-tight text-[#FFFDF9]">
                 HaVen Writer Studio — Founders
               </h1>
-              <p className="mt-2 text-sm font-medium text-[#DDD5F7]">{PRICING_TAGLINE}</p>
+              <p className="mt-2 text-sm font-medium text-[#E8DDD1]">{PRICING_TAGLINE}</p>
 
               {/* Price Display */}
               <div className="mt-6 flex flex-wrap items-baseline gap-3">
                 {isFreeCreatorInvite ? (
                   <>
-                    <span className="text-5xl font-extrabold tracking-[-0.04em] text-[#FFFFFF]">
+                    <span className="text-5xl font-extrabold tracking-[-0.04em] text-[#FFFDF9]">
                       $0
                     </span>
-                    <span className="text-sm font-bold uppercase tracking-[0.08em] text-[#E6E0FF]">
+                    <span className="text-sm font-bold uppercase tracking-[0.08em] text-[#F6E9EB]">
                       {FOUNDERS_CURRENCY}
                     </span>
                     <span className="text-xl font-bold text-[#CBB8AA] line-through">
                       ${FOUNDERS_PRICE_USD} {FOUNDERS_CURRENCY}
                     </span>
-                    <span className="rounded-full bg-[#E6E0FF] px-3 py-0.5 text-xs font-bold text-[#4A3B7A]">
+                    <span className="rounded-full bg-[#F6E9EB] px-3 py-0.5 text-xs font-bold text-[#2C1E16]">
                       100% OFF
                     </span>
                   </>
                 ) : isViewerDiscount ? (
                   <>
-                    <span className="text-5xl font-extrabold tracking-[-0.04em] text-[#FFFFFF]">
+                    <span className="text-5xl font-extrabold tracking-[-0.04em] text-[#FFFDF9]">
                       {viewerFormattedPrice}
                     </span>
-                    <span className="text-sm font-bold uppercase tracking-[0.08em] text-[#E6E0FF]">
+                    <span className="text-sm font-bold uppercase tracking-[0.08em] text-[#F6E9EB]">
                       {FOUNDERS_CURRENCY}
                     </span>
                     <span className="text-xl font-bold text-[#CBB8AA] line-through">
                       ${FOUNDERS_PRICE_USD} {FOUNDERS_CURRENCY}
                     </span>
-                    <span className="rounded-full bg-[#E6E0FF] px-3 py-0.5 text-xs font-bold text-[#4A3B7A]">
+                    <span className="rounded-full bg-[#F6E9EB] px-3 py-0.5 text-xs font-bold text-[#2C1E16]">
                       {viewerDiscountPercent}% OFF
                     </span>
                   </>
                 ) : (
                   <>
-                    <span className="text-5xl font-extrabold tracking-[-0.04em] text-[#FFFFFF]">
+                    <span className="text-5xl font-extrabold tracking-[-0.04em] text-[#FFFDF9]">
                       ${FOUNDERS_PRICE_USD}
                     </span>
-                    <span className="text-sm font-bold uppercase tracking-[0.08em] text-[#DDD5F7]">
+                    <span className="text-sm font-bold uppercase tracking-[0.08em] text-[#E8DDD1]">
                       {FOUNDERS_CURRENCY}
                     </span>
                     <span className="text-xl font-bold text-[#CBB8AA] line-through">
                       $89 USD
                     </span>
-                    <span className="text-xs font-semibold text-[#DDD5F7]">one-time</span>
+                    <span className="text-xs font-semibold text-[#E8DDD1]">one-time</span>
                   </>
                 )}
               </div>
@@ -538,7 +538,7 @@ export function FoundersInviteView() {
               <ul className="mt-6 space-y-2.5 text-sm font-medium leading-6 text-[#F5EFE7]">
                 {FOUNDER_FEATURES.map((item) => (
                   <li key={item} className="flex items-start gap-2.5">
-                    <Check size={16} className="mt-1 shrink-0 text-[#B8A9E6]" />
+                    <Check size={16} className="mt-1 shrink-0 text-[#C98992]" />
                     <span>{item}</span>
                   </li>
                 ))}
@@ -549,19 +549,19 @@ export function FoundersInviteView() {
                   <label className="relative block">
                     <Mail
                       size={16}
-                      className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#7E6DB0]"
+                      className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8C7769]"
                     />
                     <input
                       type="email"
                       value={creatorEmail}
                       onChange={(event) => setCreatorEmail(event.target.value)}
                       placeholder="Your email (optional — saves your Founding Writer #)"
-                      className="h-10 w-full rounded-xl border border-[#C9BFEF] bg-[#FFFFFF] pl-10 pr-4 text-sm font-medium text-[#4A3B7A] outline-none placeholder:text-[#7E6DB0] focus:border-[#B8A9E6]"
+                      className="h-10 w-full rounded-xl border border-[#D8C9B8] bg-[#FFFDF9] pl-10 pr-4 text-sm font-medium text-[#2C1E16] outline-none placeholder:text-[#8C7769] focus:border-[#C98992]"
                     />
                   </label>
 
                   {redeemError && (
-                    <p className="rounded-xl bg-[#E6E0FF] px-3.5 py-2 text-xs font-bold text-[#4A3B7A]">
+                    <p className="rounded-xl bg-[#F6E9EB] px-3.5 py-2 text-xs font-bold text-[#8F4F59]">
                       {redeemError}
                     </p>
                   )}
@@ -569,14 +569,14 @@ export function FoundersInviteView() {
                   <button
                     type="submit"
                     disabled={redeeming}
-                    className="flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-[#FFFFFF] px-5 text-sm font-bold text-[#4A3B7A] transition hover:bg-[#E6E0FF] disabled:opacity-60"
+                    className="flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-[#FFFDF9] px-5 text-sm font-bold text-[#2C1E16] transition hover:bg-[#F6E9EB] disabled:opacity-60"
                   >
                     <Gift size={16} />
                     {redeeming
                       ? 'Claiming your Founders spot...'
                       : 'Claim Free Founders Spot — $0 USD'}
                   </button>
-                  <p className="text-center text-[11px] font-semibold text-[#DDD5F7]">
+                  <p className="text-center text-[11px] font-semibold text-[#E8DDD1]">
                     Single-use creator code ({activeValidInvite.code}) · Cannot be reused once
                     claimed
                   </p>
@@ -586,14 +586,14 @@ export function FoundersInviteView() {
                   <button
                     type="button"
                     onClick={() => setWaitlistOpen(true)}
-                    className="flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-[#FFFFFF] px-5 text-sm font-bold text-[#4A3B7A] transition hover:bg-[#E6E0FF]"
+                    className="flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-[#FFFDF9] px-5 text-sm font-bold text-[#2C1E16] transition hover:bg-[#F6E9EB]"
                   >
                     {isViewerDiscount
                       ? `Claim Founder — ${viewerFormattedPrice} ${FOUNDERS_CURRENCY} (${viewerDiscountPercent}% Off)`
                       : `Claim Founder — $${FOUNDERS_PRICE_USD} ${FOUNDERS_CURRENCY}`}
                   </button>
                   {isViewerDiscount && activeValidInvite && (
-                    <p className="text-center text-[11px] font-semibold text-[#E6E0FF]">
+                    <p className="text-center text-[11px] font-semibold text-[#F6E9EB]">
                       Viewer code {activeValidInvite.code} applied · Locks in your{' '}
                       {viewerDiscountPercent}% off Founders discount
                     </p>
@@ -603,8 +603,8 @@ export function FoundersInviteView() {
             </section>
 
             {/* Manual Invite / Viewer Code Box */}
-            <section className="mt-6 rounded-2xl border border-[#DDD5F7] bg-[#FFFFFF] p-6 shadow-sm">
-              <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#7E6DB0]">
+            <section className="mt-6 rounded-2xl border border-[#E8DDD1] bg-[#FFFDF9] p-6 shadow-sm">
+              <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#8C7769]">
                 Have a Creator or Viewer Code?
               </p>
               <form onSubmit={handleApplyCode} className="mt-3 flex flex-col gap-2.5 sm:flex-row">
@@ -613,16 +613,16 @@ export function FoundersInviteView() {
                   value={codeInput}
                   onChange={(event) => setCodeInput(event.target.value.toUpperCase())}
                   placeholder="Enter code (e.g. SARAH-FREE or SARAH10)"
-                  className="h-10 flex-1 rounded-xl border border-[#C9BFEF] bg-[#F3F0FF] px-3.5 font-mono text-sm font-bold uppercase text-[#4A3B7A] outline-none placeholder:font-sans placeholder:normal-case placeholder:text-[#8E80BA] focus:border-[#B8A9E6] focus:bg-[#FFFFFF]"
+                  className="h-10 flex-1 rounded-xl border border-[#D8C9B8] bg-[#FAF6F0] px-3.5 font-mono text-sm font-bold uppercase text-[#2C1E16] outline-none placeholder:font-sans placeholder:normal-case placeholder:text-[#9A877B] focus:border-[#C98992] focus:bg-[#FFFDF9]"
                 />
                 <button
                   type="submit"
-                  className="inline-flex h-10 items-center justify-center rounded-xl bg-[#4A3B7A] px-5 text-xs font-bold text-[#FFFFFF] transition hover:bg-[#3A2D63]"
+                  className="inline-flex h-10 items-center justify-center rounded-xl bg-[#2C1E16] px-5 text-xs font-bold text-[#FFFDF9] transition hover:bg-[#1E140E]"
                 >
                   Apply Code
                 </button>
               </form>
-              <p className="mt-2.5 text-[11px] font-medium text-[#7E6DB0]">
+              <p className="mt-2.5 text-[11px] font-medium text-[#8C7769]">
                 Creator invite codes are single-use (100% off). Viewer codes give 10% or 20% off
                 the Founders plan and can be used multiple times.
               </p>

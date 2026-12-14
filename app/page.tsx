@@ -2,6 +2,7 @@
 
 // TODO Week 2: Connect to Supabase
 import { ChangeEvent, useEffect, useMemo, useState } from 'react'
+import Link from 'next/link'
 import { ArrowUpRight, BarChart3, Bell, BookOpen, Bookmark, Check, ChevronDown, Download, FileText, Flame, FolderPlus, Headphones, Library, Menu, MoreHorizontal, PenLine, Plus, Quote, Share2, Sparkles, Store, Trash2, Upload, X } from 'lucide-react'
 import { PRICE, LAUNCH_LIMIT, FULL_PRICE } from '@/src/config'
 import { BookmarkCard } from '@/components/BookmarkCard'
@@ -18,6 +19,7 @@ import { ALLOWED_STORE_BOOK_IDS, BEYOND_WORDS_BOOK, Bookmark as BookmarkType, Bo
 import { DEFAULT_STORAGE_USED_GB, getStorageTier, STORAGE_PLAN_KEY, type StorageTier, type StorageTierId } from '@/lib/storage'
 import { findStoreBookById, toReaderBookFromPublished } from '@/lib/storeCatalog'
 import { getBookChapterMap } from '@/lib/stories'
+import { loadJournalStudioPages, type JournalStudioPage } from '@/lib/journalStudio'
 
 const filters = ['All', 'Reading', 'Want to Read', 'Finished', 'DNF']
 
@@ -371,11 +373,81 @@ export default function Home() {
 }
 
 function LibraryView({ books, allBooks, filter, setFilter, sort, setSort, lowData, onOpen, onAddShelf, onDownload, onDragStart, onAddBook, onToast }: { books: Book[]; allBooks: Book[]; filter: string; setFilter: (value: string) => void; sort: string; setSort: (value: string) => void; lowData: boolean; onOpen: (book: Book) => void; onAddShelf: (book: Book) => void; onDownload: (book: Book) => void; onDragStart: (book: Book) => void; onAddBook: () => void; onToast: (message: string) => void }) {
+  const [librarySection, setLibrarySection] = useState<'books' | 'journals'>('books')
+  const [savedJournals, setSavedJournals] = useState<JournalStudioPage[]>([])
+
+  useEffect(() => {
+    const syncJournals = () => setSavedJournals(loadJournalStudioPages())
+    syncJournals()
+    window.addEventListener('haven-journals-updated', syncJournals)
+    window.addEventListener('storage', syncJournals)
+    return () => {
+      window.removeEventListener('haven-journals-updated', syncJournals)
+      window.removeEventListener('storage', syncJournals)
+    }
+  }, [])
+
   const readingBook = allBooks.find((book) => book.status === 'Reading') ?? allBooks[0]
   const readingChapterLabel = readingBook
     ? readingBook.chapterTitles?.[Math.max(0, readingBook.chapter - 1)] ?? `Chapter ${readingBook.chapter || 1}`
     : ''
-  return <div className="mx-auto grid max-w-[1500px] gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[minmax(0,1fr)_280px] lg:px-8 xl:grid-cols-[minmax(0,1fr)_320px]"><section className="min-w-0"><div className="mb-6 flex flex-col justify-between gap-3 sm:flex-row sm:items-end"><div><p className="eyebrow">Your reading room</p><h1 className="font-serif-brand mt-1 text-[28px] font-bold leading-tight text-[#4A3B7A]">My Books</h1><p className="mt-1 text-sm font-semibold text-[#6B5B9A]">Continue your reading journey — {allBooks.filter((book) => book.status === 'Reading').length} books in progress</p></div><button onClick={onAddBook} className="button-secondary self-start"><Plus size={16} />Add Book</button></div><div className="mb-5 flex flex-wrap items-center gap-2"><div className="no-scrollbar flex min-w-0 flex-1 gap-1 overflow-x-auto rounded-xl bg-[#E6E0FF] p-1">{filters.map((item) => <button key={item} onClick={() => setFilter(item)} className={`whitespace-nowrap rounded-lg px-3 py-2 text-xs font-extrabold transition ${filter === item ? 'bg-white text-[#4A3B7A] shadow-sm' : 'text-[#6B5B9A] hover:text-[#4A3B7A]'}`}>{item}</button>)}</div><select value={sort} onChange={(event) => setSort(event.target.value)} className="select-control"><option>Recently Read</option><option>Title</option><option>Progress</option></select></div>{books.length ? <div className="book-grid">{books.map((book) => <BookCard key={book.id} book={book} lowData={lowData} onOpen={onOpen} onAddShelf={onAddShelf} onDownload={onDownload} onDragStart={onDragStart} />)}</div> : <EmptyState onReset={() => setFilter('All')} />}</section><aside className="space-y-5">{readingBook && <div className="rounded-2xl border border-[#DDD5F7] bg-[#E6E0FF] p-5"><div className="flex items-center justify-between"><p className="eyebrow">Pick up where you left off</p><BookOpen size={17} className="text-[#4A3B7A]" /></div><div className="mt-4 flex gap-3"><div className={`${readingBook.cover} cover-art h-28 w-20 shrink-0 rounded-xl`}><span className="sr-only">{readingBook.title}</span></div><div className="min-w-0"><h2 className="line-clamp-2 text-[16px] font-extrabold text-[#4A3B7A]">{readingBook.title}</h2><p className="mt-1 text-xs font-semibold text-[#6B5B9A]">by {readingBook.author}</p><p className="mt-4 text-xs font-extrabold text-[#4A3B7A]">{readingChapterLabel}</p><p className="mt-1 text-xs font-bold text-[#6B5B9A]">{readingBook.progress}% complete</p></div></div><button onClick={() => onOpen(readingBook)} className="mt-4 h-10 w-full rounded-xl bg-[#4A3B7A] px-3 text-sm font-bold text-white transition hover:bg-[#3A2D63]">Continue Reading</button></div>}<div className="rounded-2xl border border-[#DDD5F7] bg-white p-5"><div className="flex items-center justify-between"><h2 className="text-[16px] font-extrabold text-[#4A3B7A]">Notes & Highlights</h2><Quote size={17} className="text-[#B8A9E6]" /></div><p className="mt-4 text-sm font-semibold italic leading-6 text-[#5E4E8E]">“The room held its breath.”</p><p className="mt-3 text-xs font-extrabold text-[#4A3B7A]">2 highlights · 1 note</p></div><div className="rounded-2xl border border-[#DDD5F7] bg-white p-5"><div className="flex items-center justify-between"><h2 className="text-[16px] font-extrabold text-[#4A3B7A]">Recently Finished</h2><ArrowUpRight size={16} className="text-[#7E6DB0]" /></div><div className="mt-4 grid grid-cols-2 gap-3">{allBooks.filter((book) => book.status === 'Finished').slice(0, 2).map((book) => <button key={book.id} onClick={() => onOpen(book)} className="text-left"><div className={`${book.cover} cover-art h-20 rounded-xl`} /><p className="mt-2 line-clamp-1 text-xs font-extrabold text-[#4A3B7A]">{book.title}</p><p className="mt-1 text-[10px] font-bold text-[#7E6DB0]">Finished</p></button>)}</div></div><div className="grid grid-cols-2 gap-2"><button onClick={onAddBook} className="button-secondary"><Plus size={15} />Add Book</button><button onClick={() => onToast('Audiobook controls are ready for your next title')} className="button-secondary"><Headphones size={15} />Listen</button></div></aside></div>
+  return <div className="mx-auto grid max-w-[1500px] gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[minmax(0,1fr)_280px] lg:px-8 xl:grid-cols-[minmax(0,1fr)_320px]"><section className="min-w-0">
+    {/* Library Section Switcher: My Books | My Journals */}
+    <div className="mb-5 inline-flex items-center gap-1 rounded-xl border border-[#DDD5F7] bg-[#E6E0FF] p-1">
+      <button
+        type="button"
+        onClick={() => setLibrarySection('books')}
+        className={`h-9 rounded-lg px-4 text-xs font-extrabold transition ${librarySection === 'books' ? 'bg-white text-[#4A3B7A] shadow-sm' : 'text-[#6B5B9A] hover:text-[#4A3B7A]'}`}
+      >
+        My Books ({allBooks.length})
+      </button>
+      <button
+        type="button"
+        onClick={() => setLibrarySection('journals')}
+        className={`h-9 rounded-lg px-4 text-xs font-extrabold transition ${librarySection === 'journals' ? 'bg-white text-[#4A3B7A] shadow-sm' : 'text-[#6B5B9A] hover:text-[#4A3B7A]'}`}
+      >
+        My Journals ({savedJournals.length})
+      </button>
+    </div>
+
+    {librarySection === 'books' ? (
+      <>
+        <div className="mb-6 flex flex-col justify-between gap-3 sm:flex-row sm:items-end"><div><p className="eyebrow">Your reading room</p><h1 className="font-serif-brand mt-1 text-[28px] font-bold leading-tight text-[#4A3B7A]">My Books</h1><p className="mt-1 text-sm font-semibold text-[#6B5B9A]">Continue your reading journey — {allBooks.filter((book) => book.status === 'Reading').length} books in progress</p></div><button onClick={onAddBook} className="button-secondary self-start"><Plus size={16} />Add Book</button></div><div className="mb-5 flex flex-wrap items-center gap-2"><div className="no-scrollbar flex min-w-0 flex-1 gap-1 overflow-x-auto rounded-xl bg-[#E6E0FF] p-1">{filters.map((item) => <button key={item} onClick={() => setFilter(item)} className={`whitespace-nowrap rounded-lg px-3 py-2 text-xs font-extrabold transition ${filter === item ? 'bg-white text-[#4A3B7A] shadow-sm' : 'text-[#6B5B9A] hover:text-[#4A3B7A]'}`}>{item}</button>)}</div><select value={sort} onChange={(event) => setSort(event.target.value)} className="select-control"><option>Recently Read</option><option>Title</option><option>Progress</option></select></div>{books.length ? <div className="book-grid">{books.map((book) => <BookCard key={book.id} book={book} lowData={lowData} onOpen={onOpen} onAddShelf={onAddShelf} onDownload={onDownload} onDragStart={onDragStart} />)}</div> : <EmptyState onReset={() => setFilter('All')} />}
+      </>
+    ) : (
+      <>
+        <div className="mb-6 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+          <div>
+            <p className="eyebrow">HaVen Journal Studio</p>
+            <h1 className="font-serif-brand mt-1 text-[28px] font-bold leading-tight text-[#4A3B7A]">My Journals</h1>
+            <p className="mt-1 text-sm font-semibold text-[#6B5B9A]">Visual journal spreads saved from HaVen Journal Studio</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Link href="/journal" className="button-secondary">All Journals</Link>
+            <Link href="/journal/studio" className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#4A3B7A] px-4 text-xs font-bold text-white transition hover:bg-[#3A2D63]"><Plus size={15} />Open Studio</Link>
+          </div>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          {savedJournals.map((sp) => (
+            <article key={sp.id} className="flex flex-col justify-between rounded-2xl border border-[#DDD5F7] bg-white p-5 shadow-sm">
+              <div>
+                <span className="inline-flex rounded-full bg-[#E6E0FF] px-2.5 py-0.5 text-[10px] font-bold text-[#4A3B7A]">
+                  {sp.template === 'flourish' ? 'Quick Junk Journal' : sp.template === 'happydownloads' ? 'Travel Highlight Spread' : 'Studio Spread'}
+                </span>
+                <h2 className="font-serif-brand mt-2.5 text-[18px] font-bold text-[#4A3B7A]">{sp.title}</h2>
+                <p className="mt-1 text-xs font-medium text-[#6B5B9A]">
+                  {sp.images.length} stickers/photos · {sp.texts.length} notes · {sp.shapes.length} highlight blocks
+                </p>
+              </div>
+              <Link href={`/journal/studio?id=${encodeURIComponent(sp.id)}`} className="mt-4 inline-flex h-10 items-center justify-center rounded-xl bg-[#4A3B7A] px-4 text-xs font-bold text-white transition hover:bg-[#3A2D63]">
+                Open in Journal Studio →
+              </Link>
+            </article>
+          ))}
+        </div>
+      </>
+    )}
+  </section><aside className="space-y-5">{readingBook && <div className="rounded-2xl border border-[#DDD5F7] bg-[#E6E0FF] p-5"><div className="flex items-center justify-between"><p className="eyebrow">Pick up where you left off</p><BookOpen size={17} className="text-[#4A3B7A]" /></div><div className="mt-4 flex gap-3"><div className={`${readingBook.cover} cover-art h-28 w-20 shrink-0 rounded-xl`}><span className="sr-only">{readingBook.title}</span></div><div className="min-w-0"><h2 className="line-clamp-2 text-[16px] font-extrabold text-[#4A3B7A]">{readingBook.title}</h2><p className="mt-1 text-xs font-semibold text-[#6B5B9A]">by {readingBook.author}</p><p className="mt-4 text-xs font-extrabold text-[#4A3B7A]">{readingChapterLabel}</p><p className="mt-1 text-xs font-bold text-[#6B5B9A]">{readingBook.progress}% complete</p></div></div><button onClick={() => onOpen(readingBook)} className="mt-4 h-10 w-full rounded-xl bg-[#4A3B7A] px-3 text-sm font-bold text-white transition hover:bg-[#3A2D63]">Continue Reading</button></div>}<div className="rounded-2xl border border-[#DDD5F7] bg-white p-5"><div className="flex items-center justify-between"><h2 className="text-[16px] font-extrabold text-[#4A3B7A]">Notes & Highlights</h2><Quote size={17} className="text-[#B8A9E6]" /></div><p className="mt-4 text-sm font-semibold italic leading-6 text-[#5E4E8E]">“The room held its breath.”</p><p className="mt-3 text-xs font-extrabold text-[#4A3B7A]">2 highlights · 1 note</p></div><div className="rounded-2xl border border-[#DDD5F7] bg-white p-5"><div className="flex items-center justify-between"><h2 className="text-[16px] font-extrabold text-[#4A3B7A]">Recently Finished</h2><ArrowUpRight size={16} className="text-[#7E6DB0]" /></div><div className="mt-4 grid grid-cols-2 gap-3">{allBooks.filter((book) => book.status === 'Finished').slice(0, 2).map((book) => <button key={book.id} onClick={() => onOpen(book)} className="text-left"><div className={`${book.cover} cover-art h-20 rounded-xl`} /><p className="mt-2 line-clamp-1 text-xs font-extrabold text-[#4A3B7A]">{book.title}</p><p className="mt-1 text-[10px] font-bold text-[#7E6DB0]">Finished</p></button>)}</div></div><div className="grid grid-cols-2 gap-2"><button onClick={onAddBook} className="button-secondary"><Plus size={15} />Add Book</button><button onClick={() => onToast('Audiobook controls are ready for your next title')} className="button-secondary"><Headphones size={15} />Listen</button></div></aside></div>
 }
 
 function BookmarksView({ bookmarks, getBook, bookmarkFilter, setBookmarkFilter, onOpen, onDelete, onEdit }: { bookmarks: BookmarkType[]; getBook: (id: string) => Book; bookmarkFilter: string; setBookmarkFilter: (value: string) => void; onOpen: (bookmark: BookmarkType) => void; onDelete: (id: string) => void; onEdit: (bookmark: BookmarkType) => void }) {

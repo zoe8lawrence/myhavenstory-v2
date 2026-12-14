@@ -9,8 +9,10 @@ import {
   LayoutGrid,
   Library,
   MoreHorizontal,
+  Palette,
   PenLine,
   Settings,
+  Sparkles,
   Store,
   Tag,
 } from 'lucide-react'
@@ -31,13 +33,15 @@ export const PRIMARY_NAV_ITEMS: {
 ]
 
 export const MORE_MENU_ITEMS: {
-  id: 'my-books' | 'bookmarks' | 'reader' | 'stats' | 'pricing' | 'settings'
+  id: 'my-books' | 'my-journals' | 'journal-studio' | 'bookmarks' | 'reader' | 'stats' | 'pricing' | 'settings'
   href: string
   view?: View
   label: string
   icon: typeof BookOpen
 }[] = [
   { id: 'my-books', href: '/library?view=library', view: 'library', label: 'My Books', icon: Library },
+  { id: 'my-journals', href: '/journal', label: 'My Journals', icon: Sparkles },
+  { id: 'journal-studio', href: '/journal/studio', label: 'Journal Studio', icon: Palette },
   { id: 'bookmarks', href: '/library?view=bookmarks', view: 'bookmarks', label: 'Bookmarks', icon: Bookmark },
   { id: 'reader', href: '/library?view=reader', view: 'reader', label: 'Reader', icon: BookOpen },
   { id: 'stats', href: '/library?view=stats', view: 'stats', label: 'Stats', icon: BarChart3 },

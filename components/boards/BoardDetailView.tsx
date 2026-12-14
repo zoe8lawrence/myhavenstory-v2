@@ -4,8 +4,6 @@ import {
   ChangeEvent,
   FormEvent,
   PointerEvent as ReactPointerEvent,
-  TouchEvent as ReactTouchEvent,
-  WheelEvent as ReactWheelEvent,
   useCallback,
   useEffect,
   useMemo,
@@ -27,7 +25,6 @@ import {
   Link2,
   Lock,
   MapPin,
-  MessageCircle,
   Minus,
   MousePointer2,
   PenTool,
@@ -40,7 +37,6 @@ import {
   Type,
   Unlink,
   User,
-  Users,
   X,
 } from 'lucide-react'
 import {
@@ -48,17 +44,14 @@ import {
   BOARD_CARD_SIZES,
   BOARD_CARD_TYPES,
   BOARD_LINKABLE_BOOKS,
-  DEFAULT_BOARD_BUDDIES,
   DRAW_COLORS,
   DRAW_THICKNESSES,
   STICKY_COLORS,
   STORY_TEMPLATES,
   TEXT_BOX_COLORS,
   TEXT_BOX_SIZES,
-  type BoardBuddy,
   type BoardCard,
   type BoardCardColor,
-  type BoardCardComment,
   type BoardCardSize,
   type BoardCardType,
   type BoardLink,
@@ -94,7 +87,6 @@ import {
 import { exportBoardAsPdf, exportBoardAsPng } from '@/lib/boardExport'
 import { getWriterEntitlement } from '@/lib/pricing'
 import { BoardsNav } from '@/components/boards/BoardsNav'
-import { CardCommentsModal, ShareBuddyModal } from '@/components/boards/CardCommentsModal'
 import { WriterUnlockModal } from '@/components/WriterUnlockModal'
 
 type CardFilter = 'All' | BoardCardType
@@ -123,13 +115,14 @@ const DEFAULT_FORM: CardFormState = {
 }
 
 const GRID_STEP = 20
-const MIN_ZOOM = 0.25
-const MAX_ZOOM = 2.5
-const ZOOM_STEP = 0.15
+const MIN_ZOOM = 0.5
+const MAX_ZOOM = 1.5
+const ZOOM_STEP = 0.1
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024
 
 function snapValue(val: number, enabled: boolean): number {
-  return enabled ? Math.round(val / GRID_STEP) * GRID_STEP : Math.round(val)
+  const clamped = Math.max(0, val)
+  return enabled ? Math.round(clamped / GRID_STEP) * GRID_STEP : Math.round(clamped)
 }
 
 function getTypeIcon(type: BoardCardType) {
@@ -266,40 +259,13 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
   // File input for Image upload
   const imageInputRef = useRef<HTMLInputElement | null>(null)
 
-  // Infinite Canvas Pan & Zoom controls
+  // V2 Canvas controls
   const [zoom, setZoom] = useState(1)
-  const [pan, setPan] = useState<{ x: number; y: number }>({ x: 0, y: 0 })
-  const [isPanning, setIsPanning] = useState(false)
-  const panDragRef = useRef<{
-    startClientX: number
-    startClientY: number
-    origPanX: number
-    origPanY: number
-    moved: boolean
-  } | null>(null)
-  const pinchRef = useRef<{
-    dist: number
-    startZoom: number
-    startPanX: number
-    startPanY: number
-    midX: number
-    midY: number
-  } | null>(null)
-  const [viewportSize, setViewportSize] = useState<{ width: number; height: number }>({
-    width: 1200,
-    height: 700,
-  })
-  const [mobileDraggedIds, setMobileDraggedIds] = useState<string[]>([])
-
   const [snapToGrid, setSnapToGrid] = useState(true)
   const [linkMode, setLinkMode] = useState(false)
   const [linkSourceId, setLinkSourceId] = useState<string | null>(null)
   const [linkCursor, setLinkCursor] = useState<{ x: number; y: number } | null>(null)
   const [hoveredLinkId, setHoveredLinkId] = useState<string | null>(null)
-
-  // Card comments & Share with Buddy modals
-  const [commentCardId, setCommentCardId] = useState<string | null>(null)
-  const [shareBuddyOpen, setShareBuddyOpen] = useState(false)
 
   // Dragging state (shared for cards, stickies, text boxes)
   const [dragState, setDragState] = useState<DragSession | null>(null)
@@ -449,48 +415,6 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
     return () => observer.disconnect()
   }, [ready, filteredCards, measureCardHeights])
 
-  // Track canvas viewport dimensions for mini-map & pan-to-center
-  useEffect(() => {
-    const el = canvasScrollRef.current
-    if (!el) return
-    const updateSize = () => {
-      setViewportSize({
-        width: Math.max(200, el.clientWidth),
-        height: Math.max(200, el.clientHeight),
-      })
-    }
-    updateSize()
-    if (typeof ResizeObserver === 'undefined') return
-    const obs = new ResizeObserver(updateSize)
-    obs.observe(el)
-    return () => obs.disconnect()
-  }, [ready])
-
-  // Infinite canvas empty-space pan lifecycle
-  useEffect(() => {
-    if (!isPanning) return
-    function onMove(event: PointerEvent) {
-      const p = panDragRef.current
-      if (!p) return
-      const dx = event.clientX - p.startClientX
-      const dy = event.clientY - p.startClientY
-      if (Math.hypot(dx, dy) > 3) p.moved = true
-      setPan({ x: p.origPanX + dx, y: p.origPanY + dy })
-    }
-    function onUp() {
-      panDragRef.current = null
-      setIsPanning(false)
-    }
-    window.addEventListener('pointermove', onMove)
-    window.addEventListener('pointerup', onUp)
-    window.addEventListener('pointercancel', onUp)
-    return () => {
-      window.removeEventListener('pointermove', onMove)
-      window.removeEventListener('pointerup', onUp)
-      window.removeEventListener('pointercancel', onUp)
-    }
-  }, [isPanning])
-
   const registerCardNode = useCallback((cardId: string, node: HTMLElement | null) => {
     if (node) {
       cardNodeMapRef.current.set(cardId, node)
@@ -543,9 +467,6 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
       if (!session) return
       if (session.moved) {
         if (session.kind === 'card') {
-          setMobileDraggedIds((prev) =>
-            prev.includes(session.itemId) ? prev : [...prev, session.itemId]
-          )
           updateCurrentBoard((current) => ({
             ...current,
             cards: current.cards.map((card) =>
@@ -630,165 +551,32 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
     return { width: maxRight, height: maxBottom }
   }, [board, dragState, cardHeights])
 
-  function getCardDisplayPos(card: BoardCard, index: number): { x: number; y: number } {
-    if (dragState && dragState.kind === 'card' && dragState.itemId === card.id) {
-      return { x: dragState.currentX, y: dragState.currentY }
-    }
-    if (!isDesktop && !mobileDraggedIds.includes(card.id)) {
-      return { x: 24, y: 24 + index * 340 }
-    }
-    return { x: card.x, y: card.y }
-  }
-
   function getItemPos(kind: DragTargetKind, id: string, origX: number, origY: number) {
     if (dragState && dragState.kind === kind && dragState.itemId === id) {
       return { x: dragState.currentX, y: dragState.currentY }
-    }
-    if (kind === 'card' && !isDesktop && !mobileDraggedIds.includes(id)) {
-      const idx = filteredCards.findIndex((c) => c.id === id)
-      if (idx >= 0) return { x: 24, y: 24 + idx * 340 }
     }
     return { x: origX, y: origY }
   }
 
   function getCanvasCoords(clientX: number, clientY: number): { x: number; y: number } | null {
-    const viewport = canvasScrollRef.current
-    if (!viewport) return null
-    const rect = viewport.getBoundingClientRect()
+    if (!canvasSurfaceRef.current) return null
+    const rect = canvasSurfaceRef.current.getBoundingClientRect()
     return {
-      x: (clientX - rect.left - pan.x) / zoom,
-      y: (clientY - rect.top - pan.y) / zoom,
+      x: Math.max(0, (clientX - rect.left) / zoom),
+      y: Math.max(0, (clientY - rect.top) / zoom),
     }
-  }
-
-  function handleViewportPointerDown(event: ReactPointerEvent<HTMLDivElement>) {
-    if (event.button !== 0 || activeTool !== 'select') return
-    const target = event.target as HTMLElement | null
-    if (
-      target?.closest(
-        '.board-card, .board-sticky, .board-textbox, [data-canvas-ui="true"], button, a, input, textarea, select'
-      )
-    ) {
-      return
-    }
-    panDragRef.current = {
-      startClientX: event.clientX,
-      startClientY: event.clientY,
-      origPanX: pan.x,
-      origPanY: pan.y,
-      moved: false,
-    }
-    setIsPanning(true)
-  }
-
-  function handleViewportWheel(event: ReactWheelEvent<HTMLDivElement>) {
-    if (event.ctrlKey || event.metaKey) {
-      event.preventDefault()
-      const viewport = canvasScrollRef.current
-      if (!viewport) return
-      const rect = viewport.getBoundingClientRect()
-      const cursorX = event.clientX - rect.left
-      const cursorY = event.clientY - rect.top
-      const factor = event.deltaY < 0 ? 1.08 : 0.92
-      const nextZoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Math.round(zoom * factor * 100) / 100))
-      const worldX = (cursorX - pan.x) / zoom
-      const worldY = (cursorY - pan.y) / zoom
-      setZoom(nextZoom)
-      setPan({
-        x: cursorX - worldX * nextZoom,
-        y: cursorY - worldY * nextZoom,
-      })
-    }
-  }
-
-  function handleViewportTouchStart(event: ReactTouchEvent<HTMLDivElement>) {
-    if (event.touches.length === 2 && canvasScrollRef.current) {
-      const [t1, t2] = [event.touches[0], event.touches[1]]
-      const dist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY)
-      const rect = canvasScrollRef.current.getBoundingClientRect()
-      pinchRef.current = {
-        dist,
-        startZoom: zoom,
-        startPanX: pan.x,
-        startPanY: pan.y,
-        midX: (t1.clientX + t2.clientX) / 2 - rect.left,
-        midY: (t1.clientY + t2.clientY) / 2 - rect.top,
-      }
-      panDragRef.current = null
-      setIsPanning(false)
-    }
-  }
-
-  function handleViewportTouchMove(event: ReactTouchEvent<HTMLDivElement>) {
-    if (event.touches.length === 2 && pinchRef.current) {
-      const [t1, t2] = [event.touches[0], event.touches[1]]
-      const dist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY)
-      if (pinchRef.current.dist <= 0) return
-      const ratio = dist / pinchRef.current.dist
-      const nextZoom = Math.min(
-        MAX_ZOOM,
-        Math.max(MIN_ZOOM, Math.round(pinchRef.current.startZoom * ratio * 100) / 100)
-      )
-      const worldX = (pinchRef.current.midX - pinchRef.current.startPanX) / pinchRef.current.startZoom
-      const worldY = (pinchRef.current.midY - pinchRef.current.startPanY) / pinchRef.current.startZoom
-      setZoom(nextZoom)
-      setPan({
-        x: pinchRef.current.midX - worldX * nextZoom,
-        y: pinchRef.current.midY - worldY * nextZoom,
-      })
-    }
-  }
-
-  function handleViewportTouchEnd(event: ReactTouchEvent<HTMLDivElement>) {
-    if (event.touches.length < 2) {
-      pinchRef.current = null
-    }
-  }
-
-  function handleAddCardComment(cardId: string, comment: BoardCardComment) {
-    updateCurrentBoard((current) => ({
-      ...current,
-      cards: current.cards.map((card) =>
-        card.id === cardId
-          ? { ...card, comments: [...(card.comments ?? []), comment] }
-          : card
-      ),
-    }))
-  }
-
-  function handleToggleCommentHeart(cardId: string, commentId: string) {
-    updateCurrentBoard((current) => ({
-      ...current,
-      cards: current.cards.map((card) => {
-        if (card.id !== cardId) return card
-        return {
-          ...card,
-          comments: (card.comments ?? []).map((c) => {
-            if (c.id !== commentId) return c
-            const nextHearted = !c.heartedByMe
-            return {
-              ...c,
-              heartedByMe: nextHearted,
-              hearts: Math.max(0, c.hearts + (nextHearted ? 1 : -1)),
-            }
-          }),
-        }
-      }),
-    }))
-  }
-
-  function handleAddBoardBuddy(buddy: BoardBuddy) {
-    updateCurrentBoard((current) => {
-      const existing = current.buddies && current.buddies.length > 0 ? current.buddies : DEFAULT_BOARD_BUDDIES
-      return {
-        ...current,
-        buddies: [...existing, buddy],
-      }
-    })
-    setNotice(`Added @${buddy.name} to board buddies`)
   }
 
   function selectTool(tool: CanvasTool) {
+    if (tool !== 'select') {
+      const labelMap: Record<Exclude<CanvasTool, 'select'>, string> = {
+        draw: 'Draw Mode',
+        eraser: 'Eraser',
+        sticky: 'Sticky Notes',
+        text: 'Text Boxes',
+      }
+      if (!requireWriter(labelMap[tool])) return
+    }
     setActiveTool(tool)
     if (tool !== 'select') {
       setLinkMode(false)
@@ -809,7 +597,7 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
     }))
   }
 
-  function handleDrawOverlayPointerDown(event: ReactPointerEvent<HTMLElement>) {
+  function handleDrawOverlayPointerDown(event: ReactPointerEvent<SVGSVGElement>) {
     if (event.button !== 0) return
     const pt = getCanvasCoords(event.clientX, event.clientY)
     if (!pt) return
@@ -832,7 +620,7 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
     }
   }
 
-  function handleDrawOverlayPointerMove(event: ReactPointerEvent<HTMLElement>) {
+  function handleDrawOverlayPointerMove(event: ReactPointerEvent<SVGSVGElement>) {
     const pt = getCanvasCoords(event.clientX, event.clientY)
     if (!pt) return
 
@@ -878,9 +666,6 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
 
   // Place Sticky or Text Box on canvas click
   function handleCanvasClick(event: React.MouseEvent<HTMLDivElement>) {
-    const target = event.target as HTMLElement | null
-    if (target?.closest('[data-canvas-ui="true"]')) return
-
     if (activeTool === 'sticky') {
       const pt = getCanvasCoords(event.clientX, event.clientY)
       if (!pt) return
@@ -923,7 +708,7 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
       return
     }
 
-    if (!target?.closest('.board-card, .board-sticky, .board-textbox')) {
+    if (event.target === canvasSurfaceRef.current) {
       setSelectedTextId(null)
       if (linkSourceId) {
         setLinkSourceId(null)
@@ -1158,6 +943,10 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
     if (target?.closest('button, a, input, select, textarea, [data-link-handle="true"]')) {
       return
     }
+    if (!isWriter) {
+      setUnlockFeature('Interactive Boards (Drag, Edit & Links)')
+      return
+    }
 
     if (linkMode || linkSourceId) {
       event.preventDefault()
@@ -1166,16 +955,15 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
     }
 
     event.preventDefault()
-    const startPos = getItemPos('card', card.id, card.x, card.y)
     const session: DragSession = {
       kind: 'card',
       itemId: card.id,
       startClientX: event.clientX,
       startClientY: event.clientY,
-      origX: startPos.x,
-      origY: startPos.y,
-      currentX: startPos.x,
-      currentY: startPos.y,
+      origX: card.x,
+      origY: card.y,
+      currentX: card.x,
+      currentY: card.y,
       moved: false,
     }
     dragRef.current = session
@@ -1183,9 +971,12 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
   }
 
   function handleCanvasPointerMove(event: ReactPointerEvent<HTMLDivElement>) {
-    if (!linkSourceId) return
-    const pt = getCanvasCoords(event.clientX, event.clientY)
-    if (pt) setLinkCursor(pt)
+    if (!linkSourceId || !canvasSurfaceRef.current) return
+    const rect = canvasSurfaceRef.current.getBoundingClientRect()
+    setLinkCursor({
+      x: (event.clientX - rect.left) / zoom,
+      y: (event.clientY - rect.top) / zoom,
+    })
   }
 
   function handleDeleteLink(linkId: string) {
@@ -1226,10 +1017,10 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
     const cardH = 180
     const scroller = canvasScrollRef.current
     if (scroller && scroller.clientWidth > 0 && scroller.clientHeight > 0) {
-      const centerX = (scroller.clientWidth / 2 - pan.x) / zoom - cardW / 2
-      const centerY = (scroller.clientHeight / 2 - pan.y) / zoom - cardH / 2
-      const snappedX = snapValue(centerX, snapToGrid)
-      const snappedY = snapValue(centerY, snapToGrid)
+      const centerX = (scroller.scrollLeft + scroller.clientWidth / 2) / zoom - cardW / 2
+      const centerY = (scroller.scrollTop + scroller.clientHeight / 2) / zoom - cardH / 2
+      const snappedX = Math.max(20, snapValue(centerX, snapToGrid))
+      const snappedY = Math.max(20, snapValue(centerY, snapToGrid))
       const existingAtSpot = board?.cards.some(
         (c) => Math.abs(c.x - snappedX) < 24 && Math.abs(c.y - snappedY) < 24
       )
@@ -1392,16 +1183,15 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
   }
 
   function handleZoomIn() {
-    setZoom((prev) => Math.min(MAX_ZOOM, Math.round((prev + ZOOM_STEP) * 100) / 100))
+    setZoom((prev) => Math.min(MAX_ZOOM, Math.round((prev + ZOOM_STEP) * 10) / 10))
   }
 
   function handleZoomOut() {
-    setZoom((prev) => Math.max(MIN_ZOOM, Math.round((prev - ZOOM_STEP) * 100) / 100))
+    setZoom((prev) => Math.max(MIN_ZOOM, Math.round((prev - ZOOM_STEP) * 10) / 10))
   }
 
   function handleZoomReset() {
     setZoom(1)
-    setPan({ x: 0, y: 0 })
   }
 
   const filterOptions: CardFilter[] = ['All', ...BOARD_CARD_TYPES]
@@ -1458,122 +1248,6 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
 
   const previewPath = getPreviewLinePath()
 
-  const activeCommentCard = useMemo(
-    () => (commentCardId && board ? board.cards.find((c) => c.id === commentCardId) ?? null : null),
-    [commentCardId, board]
-  )
-
-  const boardBuddies = useMemo(
-    () => (board?.buddies && board.buddies.length > 0 ? board.buddies : DEFAULT_BOARD_BUDDIES),
-    [board]
-  )
-
-  // Live Mini-Map world bounds & coordinate projection
-  const miniMap = useMemo(() => {
-    const mmW = isDesktop ? 168 : 112
-    const mmH = isDesktop ? 108 : 72
-    const pad = 160
-    const vpWorldX = -pan.x / zoom
-    const vpWorldY = -pan.y / zoom
-    const vpWorldW = viewportSize.width / zoom
-    const vpWorldH = viewportSize.height / zoom
-
-    let minX = vpWorldX
-    let minY = vpWorldY
-    let maxX = vpWorldX + vpWorldW
-    let maxY = vpWorldY + vpWorldH
-
-    const cardRects: Array<{ id: string; x: number; y: number; w: number; h: number; color: string }> = []
-    filteredCards.forEach((card, idx) => {
-      const pos = getCardDisplayPos(card, idx)
-      const w = getCardWidth(card.size)
-      const h = cardHeights[card.id] ?? (card.collapsed ? 80 : 210)
-      const colorCfg = getCardColorConfig(card.color)
-      cardRects.push({ id: card.id, x: pos.x, y: pos.y, w, h, color: colorCfg.topBar })
-      minX = Math.min(minX, pos.x)
-      minY = Math.min(minY, pos.y)
-      maxX = Math.max(maxX, pos.x + w)
-      maxY = Math.max(maxY, pos.y + h)
-    })
-
-    const stickyRects: Array<{ id: string; x: number; y: number; color: string }> = []
-    if (board) {
-      for (const sticky of board.stickies) {
-        const pos = getItemPos('sticky', sticky.id, sticky.x, sticky.y)
-        const cfg = getStickyColorConfig(sticky.color)
-        stickyRects.push({ id: sticky.id, x: pos.x, y: pos.y, color: cfg.dotHex })
-        minX = Math.min(minX, pos.x)
-        minY = Math.min(minY, pos.y)
-        maxX = Math.max(maxX, pos.x + 200)
-        maxY = Math.max(maxY, pos.y + 200)
-      }
-      for (const tb of board.texts) {
-        const pos = getItemPos('text', tb.id, tb.x, tb.y)
-        minX = Math.min(minX, pos.x)
-        minY = Math.min(minY, pos.y)
-        maxX = Math.max(maxX, pos.x + 220)
-        maxY = Math.max(maxY, pos.y + 60)
-      }
-    }
-
-    minX -= pad
-    minY -= pad
-    maxX += pad
-    maxY += pad
-
-    const worldW = Math.max(600, maxX - minX)
-    const worldH = Math.max(400, maxY - minY)
-    const scale = Math.min((mmW - 12) / worldW, (mmH - 12) / worldH)
-    const offsetX = (mmW - worldW * scale) / 2
-    const offsetY = (mmH - worldH * scale) / 2
-
-    const toMmX = (wx: number) => offsetX + (wx - minX) * scale
-    const toMmY = (wy: number) => offsetY + (wy - minY) * scale
-
-    return {
-      mmW,
-      mmH,
-      minX,
-      minY,
-      scale,
-      offsetX,
-      offsetY,
-      cards: cardRects.map((c) => ({
-        id: c.id,
-        left: toMmX(c.x),
-        top: toMmY(c.y),
-        width: Math.max(6, c.w * scale),
-        height: Math.max(5, c.h * scale),
-        color: c.color,
-      })),
-      stickies: stickyRects.map((s) => ({
-        id: s.id,
-        left: toMmX(s.x),
-        top: toMmY(s.y),
-        color: s.color,
-      })),
-      viewport: {
-        left: toMmX(vpWorldX),
-        top: toMmY(vpWorldY),
-        width: Math.max(12, vpWorldW * scale),
-        height: Math.max(10, vpWorldH * scale),
-      },
-    }
-  }, [filteredCards, board, pan, zoom, viewportSize, cardHeights, dragState, isDesktop, mobileDraggedIds])
-
-  function handleMiniMapClick(event: React.MouseEvent<HTMLDivElement>) {
-    event.stopPropagation()
-    const rect = event.currentTarget.getBoundingClientRect()
-    const clickX = event.clientX - rect.left
-    const clickY = event.clientY - rect.top
-    const worldX = (clickX - miniMap.offsetX) / miniMap.scale + miniMap.minX
-    const worldY = (clickY - miniMap.offsetY) / miniMap.scale + miniMap.minY
-    setPan({
-      x: viewportSize.width / 2 - worldX * zoom,
-      y: viewportSize.height / 2 - worldY * zoom,
-    })
-  }
-
   const canvasCursorClass =
     activeTool === 'draw'
       ? 'cursor-crosshair'
@@ -1581,15 +1255,10 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
         ? 'cursor-cell'
         : activeTool === 'sticky' || activeTool === 'text'
           ? 'cursor-copy'
-          : isPanning
-            ? 'cursor-grabbing'
-            : 'cursor-grab'
-
-  // Suppress unused canvasDimensions warning while preserving board bounds memo
-  void canvasDimensions
+          : ''
 
   return (
-    <div className="min-h-screen bg-[#F3F0FF] text-[#4A3B7A]">
+    <div className="min-h-screen bg-[#FAF6F0] text-[#2C1E16]">
       <BoardsNav />
 
       {/* Hidden File Input for Image Cards */}
@@ -1605,29 +1274,29 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <Link
             href="/boards"
-            className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-[#DDD5F7] bg-white px-4 text-xs font-bold text-[#4A3B7A] transition hover:border-[#B8A9E6] hover:bg-[#E6E0FF]/60"
+            className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-[#D8C9B8] bg-[#FFFDF9] px-4 text-xs font-bold text-[#2C1E16] transition hover:border-[#C98992] hover:bg-[#F6E9EB]/60"
           >
             Back to Boards ←
           </Link>
 
           {notice && (
-            <span className="rounded-full bg-[#4A3B7A] px-3.5 py-1.5 text-xs font-bold text-white shadow-sm">
+            <span className="rounded-full bg-[#2C1E16] px-3.5 py-1.5 text-xs font-bold text-[#FFFDF9] shadow-sm">
               {notice}
             </span>
           )}
         </div>
 
         {!ready ? (
-          <div className="h-48 animate-pulse rounded-2xl border border-[#DDD5F7] bg-white/80" />
+          <div className="h-48 animate-pulse rounded-2xl border border-[#E8DDD1] bg-[#FFFDF9]/80" />
         ) : !board ? (
-          <div className="rounded-2xl border border-dashed border-[#B8A9E6] bg-white p-12 text-center">
-            <h1 className="font-serif-brand text-[28px] font-bold text-[#4A3B7A]">Board not found</h1>
-            <p className="mt-2 text-sm font-medium text-[#6B5B9A]">
+          <div className="rounded-2xl border border-dashed border-[#D8C9B8] bg-[#FFFDF9] p-12 text-center">
+            <h1 className="font-serif-brand text-[28px] font-bold text-[#2C1E16]">Board not found</h1>
+            <p className="mt-2 text-sm font-medium text-[#6E5A4E]">
               This board may have been removed or the link is incorrect.
             </p>
             <Link
               href="/boards"
-              className="mt-5 inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-[#4A3B7A] px-4 text-sm font-bold text-white"
+              className="mt-5 inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-[#2C1E16] px-4 text-sm font-bold text-[#FFFDF9]"
             >
               Back to Boards
             </Link>
@@ -1635,39 +1304,30 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
         ) : (
           <>
             {/* Board Header */}
-            <section className="rounded-2xl border border-[#DDD5F7] bg-white shadow-[0_8px_24px_rgba(74,59,122,0.06)]">
+            <section className="rounded-2xl border border-[#E8DDD1] bg-[#FFFDF9] shadow-[0_8px_24px_rgba(44,30,22,0.05)]">
               <div
                 className="h-2 w-full rounded-t-2xl"
-                style={{ background: 'linear-gradient(90deg, #E6E0FF 0%, #B8A9E6 60%, #4A3B7A 100%)' }}
+                style={{ background: 'linear-gradient(90deg, #EFE5DA 0%, #C98992 100%)' }}
               />
-              <div className="flex flex-col justify-between gap-4 p-5 sm:p-6 lg:flex-row lg:items-center">
+              <div className="flex flex-col justify-between gap-4 p-6 lg:flex-row lg:items-center">
                 <div>
                   <p className="eyebrow">
-                    Infinite Board · {board.cards.length} {board.cards.length === 1 ? 'card' : 'cards'} •{' '}
+                    Idea Board · {board.cards.length} {board.cards.length === 1 ? 'card' : 'cards'} •{' '}
                     {board.links.length} {board.links.length === 1 ? 'link' : 'links'}
                   </p>
-                  <h1 className="font-serif-brand mt-1 text-[28px] font-bold leading-tight tracking-[-0.02em] text-[#4A3B7A]">
+                  <h1 className="font-serif-brand mt-1 text-[28px] font-bold leading-tight tracking-[-0.02em] text-[#2C1E16]">
                     {board.title}
                   </h1>
-                  <p className="mt-1.5 max-w-2xl text-sm font-medium text-[#6B5B9A]">
+                  <p className="mt-1.5 max-w-2xl text-sm font-medium text-[#6E5A4E]">
                     {board.description}
                   </p>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2">
-                  {/* Share with Buddy Button */}
-                  <button
-                    type="button"
-                    onClick={() => setShareBuddyOpen(true)}
-                    className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-[#C9BFEF] bg-[#E6E0FF] px-3.5 text-xs font-bold text-[#4A3B7A] transition hover:bg-[#B8A9E6] hover:text-white"
-                  >
-                    <Users size={14} />
-                    <span>Share with Buddy</span>
-                  </button>
-
+                <div className="flex flex-wrap items-center gap-2.5">
                   <button
                     type="button"
                     onClick={() => {
+                      if (!requireWriter('Link Mode')) return
                       setActiveTool('select')
                       setLinkMode((prev) => {
                         const next = !prev
@@ -1680,12 +1340,12 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
                     }}
                     className={`hidden h-10 items-center justify-center gap-1.5 rounded-xl border px-3.5 text-xs font-bold transition md:inline-flex ${
                       linkMode
-                        ? 'border-[#4A3B7A] bg-[#4A3B7A] text-white'
-                        : 'border-[#DDD5F7] bg-white text-[#4A3B7A] hover:border-[#B8A9E6] hover:bg-[#E6E0FF]/50'
+                        ? 'border-[#2C1E16] bg-[#2C1E16] text-[#FFFDF9]'
+                        : 'border-[#D8C9B8] bg-[#FFFDF9] text-[#2C1E16] hover:border-[#C98992] hover:bg-[#F6E9EB]/50'
                     }`}
                     aria-pressed={linkMode}
                   >
-                    <Link2 size={15} />
+                    {!isWriter ? <Lock size={13} /> : <Link2 size={15} />}
                     {linkMode ? 'Link Mode: ON' : 'Link Mode: OFF'}
                   </button>
 
@@ -1693,7 +1353,7 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
                     type="button"
                     onClick={handleClearLinks}
                     disabled={board.links.length === 0}
-                    className="hidden h-10 items-center justify-center gap-1.5 rounded-xl border border-[#DDD5F7] bg-white px-3.5 text-xs font-bold text-[#6B5B9A] transition hover:border-[#B8A9E6] hover:bg-[#E6E0FF]/50 hover:text-[#4A3B7A] disabled:cursor-not-allowed disabled:opacity-45 md:inline-flex"
+                    className="hidden h-10 items-center justify-center gap-1.5 rounded-xl border border-[#E8DDD1] bg-[#FFFDF9] px-3.5 text-xs font-bold text-[#6E5A4E] transition hover:border-[#C98992] hover:bg-[#F6E9EB]/50 hover:text-[#2C1E16] disabled:cursor-not-allowed disabled:opacity-45 md:inline-flex"
                   >
                     <Unlink size={14} />
                     Clear Links
@@ -1708,7 +1368,7 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
                         if (!requireWriter('Export PNG / PDF')) return
                         setExportOpen((prev) => !prev)
                       }}
-                      className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-[#DDD5F7] bg-white px-3.5 text-xs font-bold text-[#4A3B7A] transition hover:border-[#B8A9E6] hover:bg-[#E6E0FF]/50 disabled:opacity-60"
+                      className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-[#D8C9B8] bg-[#FFFDF9] px-3.5 text-xs font-bold text-[#2C1E16] transition hover:border-[#C98992] hover:bg-[#F6E9EB]/50 disabled:opacity-60"
                       aria-expanded={exportOpen}
                       aria-haspopup="menu"
                     >
@@ -1726,24 +1386,24 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
                     {exportOpen && (
                       <div
                         role="menu"
-                        className="absolute left-0 z-50 mt-2 w-48 rounded-2xl border border-[#DDD5F7] bg-white p-1.5 shadow-[0_14px_34px_rgba(74,59,122,0.16)] sm:left-auto sm:right-0"
+                        className="absolute left-0 z-50 mt-2 w-48 rounded-2xl border border-[#E8DDD1] bg-[#FFFDF9] p-1.5 shadow-[0_14px_34px_rgba(44,30,22,0.14)] sm:left-auto sm:right-0"
                       >
                         <button
                           type="button"
                           role="menuitem"
                           onClick={() => handleExport('png')}
-                          className="flex h-10 w-full items-center gap-2 rounded-xl px-3 text-left text-xs font-bold text-[#4A3B7A] transition hover:bg-[#E6E0FF]"
+                          className="flex h-10 w-full items-center gap-2 rounded-xl px-3 text-left text-xs font-bold text-[#2C1E16] transition hover:bg-[#F6E9EB]"
                         >
-                          <Download size={14} className="text-[#4A3B7A]" />
+                          <Download size={14} className="text-[#C98992]" />
                           Export as PNG
                         </button>
                         <button
                           type="button"
                           role="menuitem"
                           onClick={() => handleExport('pdf')}
-                          className="flex h-10 w-full items-center gap-2 rounded-xl px-3 text-left text-xs font-bold text-[#4A3B7A] transition hover:bg-[#E6E0FF]"
+                          className="flex h-10 w-full items-center gap-2 rounded-xl px-3 text-left text-xs font-bold text-[#2C1E16] transition hover:bg-[#F6E9EB]"
                         >
-                          <Download size={14} className="text-[#4A3B7A]" />
+                          <Download size={14} className="text-[#C98992]" />
                           Export as PDF
                         </button>
                       </div>
@@ -1760,7 +1420,7 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
                       }}
                       aria-expanded={addMenuOpen}
                       aria-haspopup="menu"
-                      className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#4A3B7A] px-4 text-xs font-bold text-white shadow-sm transition hover:bg-[#3A2D63]"
+                      className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#2C1E16] px-4 text-xs font-bold text-[#FFFDF9] shadow-sm transition hover:bg-[#1E140E]"
                     >
                       {!isWriter && <Lock size={14} />}
                       <span>+ Add Card</span>
@@ -1770,7 +1430,7 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
                     {addMenuOpen && (
                       <div
                         role="menu"
-                        className="absolute right-0 z-50 mt-2 w-64 rounded-2xl border border-[#DDD5F7] bg-white p-1.5 shadow-[0_16px_40px_rgba(74,59,122,0.18)]"
+                        className="absolute right-0 z-50 mt-2 w-64 rounded-2xl border border-[#e4dced] bg-white p-1.5 shadow-[0_16px_40px_rgba(42,26,74,0.18)]"
                       >
                         <button
                           type="button"
@@ -1779,18 +1439,18 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
                             setAddMenuOpen(false)
                             openAddModal()
                           }}
-                          className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-xs font-extrabold text-[#4A3B7A] transition hover:bg-[#E6E0FF]"
+                          className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-xs font-extrabold text-[#2a1a4a] transition hover:bg-[#f1e9fb] hover:text-[#5b3bb3]"
                         >
-                          <Plus size={14} className="text-[#4A3B7A]" />
+                          <Plus size={14} className="text-[#7c5cd6]" />
                           <span>Blank Card</span>
                         </button>
 
                         <div className="my-1.5 flex items-center gap-2 px-2">
-                          <span className="h-px flex-1 bg-[#E6E0FF]" />
-                          <span className="text-[10px] font-black uppercase tracking-[0.14em] text-[#7E6DB0]">
+                          <span className="h-px flex-1 bg-[#ede6f7]" />
+                          <span className="text-[10px] font-black uppercase tracking-[0.14em] text-[#9b8bad]">
                             Templates
                           </span>
-                          <span className="h-px flex-1 bg-[#E6E0FF]" />
+                          <span className="h-px flex-1 bg-[#ede6f7]" />
                         </div>
 
                         {STORY_TEMPLATES.map((template) => (
@@ -1799,14 +1459,14 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
                             type="button"
                             role="menuitem"
                             onClick={() => handleAddFromTemplate(template)}
-                            className="flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-xs font-extrabold text-[#4A3B7A] transition hover:bg-[#E6E0FF]"
+                            className="flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-xs font-extrabold text-[#2a1a4a] transition hover:bg-[#f1e9fb] hover:text-[#5b3bb3]"
                           >
                             <span className="flex items-center gap-2">
                               <span aria-hidden="true">{template.emoji}</span>
                               <span>{template.label}</span>
                             </span>
                             {template.hint && (
-                              <span className="rounded-full bg-[#F3F0FF] px-2 py-0.5 text-[9px] font-bold text-[#6B5B9A]">
+                              <span className="rounded-full bg-[#f5f0fc] px-2 py-0.5 text-[9px] font-bold text-[#7b6e91]">
                                 {template.hint}
                               </span>
                             )}
@@ -1821,25 +1481,25 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
 
             {/* View-Only Demo Banner for Free Readers */}
             {!isWriter && (
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#DDD5F7] bg-white px-5 py-3.5 text-xs font-semibold text-[#6B5B9A]">
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E8DDD1] bg-[#FFFDF9] px-5 py-3.5 text-xs font-semibold text-[#5A473C]">
                 <span className="flex items-center gap-2">
-                  <Sparkles size={14} className="shrink-0 text-[#4A3B7A]" />
-                  Interactive Infinite Board — Pan, zoom, drag cards, comment with buddies &amp; sketch freely. Upgrade to Writer Studio for unlimited boards &amp; PNG/PDF export.
+                  <Lock size={14} className="shrink-0 text-[#C98992]" />
+                  Free Reader View-Only Demo — Draw Mode, Templates, Editing &amp; PNG/PDF Export require Writer Studio.
                 </span>
                 <button
                   type="button"
-                  onClick={() => setUnlockFeature('Unlimited Boards, Templates & Export')}
-                  className="inline-flex h-10 items-center justify-center rounded-xl bg-[#4A3B7A] px-4 text-xs font-bold text-white transition hover:bg-[#3A2D63]"
+                  onClick={() => setUnlockFeature('Unlimited Boards, Draw Mode & Export')}
+                  className="inline-flex h-10 items-center justify-center rounded-xl bg-[#2C1E16] px-4 text-xs font-bold text-[#FFFDF9] transition hover:bg-[#1E140E]"
                 >
                   Unlock Writer Studio
                 </button>
               </div>
             )}
 
-            {/* Filter Pills (1 horizontal scroll row, light pills) + Primary SOLID deep purple Add Image button */}
-            <div className="mt-5 flex flex-row items-center justify-between gap-2.5">
+            {/* Filter Pills (light cream pills) + Primary SOLID dark brown Add Image action */}
+            <div className="mt-5 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
               <div
-                className="no-scrollbar flex min-w-0 flex-1 flex-nowrap items-center gap-2 overflow-x-auto pb-1 md:pb-0"
+                className="no-scrollbar flex min-w-0 flex-1 flex-nowrap items-center gap-2 overflow-x-auto pb-1 md:flex-wrap md:overflow-visible md:pb-0"
                 role="tablist"
                 aria-label="Filter cards by type"
               >
@@ -1858,16 +1518,16 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
                       onClick={() => setActiveFilter(option)}
                       className={`inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-xs font-bold transition ${
                         isActive
-                          ? 'border-[#B8A9E6] bg-[#E6E0FF] text-[#4A3B7A]'
-                          : 'border-[#DDD5F7] bg-white text-[#6B5B9A] hover:border-[#B8A9E6] hover:bg-[#E6E0FF]/50 hover:text-[#4A3B7A]'
+                          ? 'border-[#C98992] bg-[#F6E9EB] text-[#2C1E16]'
+                          : 'border-[#E5D8CA] bg-[#FFFDF9] text-[#6E5A4E] hover:border-[#C98992] hover:bg-[#F6E9EB]/40 hover:text-[#2C1E16]'
                       }`}
                     >
                       <span>{option}</span>
                       <span
                         className={`rounded-full px-1.5 py-0.5 text-[10px] font-extrabold ${
                           isActive
-                            ? 'bg-white text-[#4A3B7A]'
-                            : 'bg-[#F3F0FF] text-[#6B5B9A]'
+                            ? 'bg-[#FFFDF9] text-[#2C1E16]'
+                            : 'bg-[#F4ECE2] text-[#6E5A4E]'
                         }`}
                       >
                         {count}
@@ -1880,20 +1540,16 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
               <button
                 type="button"
                 onClick={handleTriggerImageUpload}
-                className="inline-flex h-10 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[#4A3B7A] px-4 text-xs font-bold text-white shadow-sm transition hover:bg-[#3A2D63]"
+                className="inline-flex h-10 shrink-0 items-center justify-center gap-2 self-start whitespace-nowrap rounded-xl bg-[#2C1E16] px-4 text-xs font-bold text-[#FFFDF9] shadow-sm transition hover:bg-[#1A110C] md:self-auto"
               >
                 <ImageIcon size={15} />
                 <span>Add Image</span>
               </button>
             </div>
 
-            {/* UNIFIED CANVAS TOOLBAR (Laptop + Phone — Select, Draw, Eraser, Sticky, Text) */}
-            <div className="mt-4 flex flex-col gap-2.5 rounded-2xl border border-[#DDD5F7] bg-white px-3.5 py-2.5 shadow-[0_4px_16px_rgba(74,59,122,0.05)] md:flex-row md:flex-wrap md:items-center md:justify-between md:px-4">
-              <div
-                className="no-scrollbar flex flex-nowrap items-center gap-1.5 overflow-x-auto md:flex-wrap md:overflow-visible"
-                role="toolbar"
-                aria-label="Canvas tools"
-              >
+            {/* V3 CANVAS TOOLBAR (Desktop) */}
+            <div className="mt-4 hidden flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E8DDD1] bg-[#FFFDF9] px-4 py-2.5 shadow-[0_4px_16px_rgba(44,30,22,0.04)] md:flex">
+              <div className="flex flex-wrap items-center gap-1.5" role="toolbar" aria-label="Canvas tools">
                 {(
                   [
                     { id: 'select', label: 'Select', icon: MousePointer2 },
@@ -1910,13 +1566,13 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
                       type="button"
                       onClick={() => selectTool(id)}
                       aria-pressed={active}
-                      className={`inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 text-xs font-bold transition ${
+                      className={`inline-flex h-10 items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold transition ${
                         active
-                          ? 'bg-[#4A3B7A] text-white shadow-sm'
-                          : 'text-[#6B5B9A] hover:bg-[#E6E0FF] hover:text-[#4A3B7A]'
+                          ? 'bg-[#2C1E16] text-[#FFFDF9]'
+                          : 'text-[#6E5A4E] hover:bg-[#F4ECE2] hover:text-[#2C1E16]'
                       }`}
                     >
-                      <Icon size={15} />
+                      {!isWriter && id !== 'select' ? <Lock size={12} /> : <Icon size={15} />}
                       <span>{label}</span>
                     </button>
                   )
@@ -1924,7 +1580,7 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
               </div>
 
               {/* Contextual sub-controls for Draw / Eraser / Sticky / Text / Select */}
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2.5">
                 {activeTool === 'draw' && (
                   <>
                     <div className="flex items-center gap-1.5" aria-label="Drawing colors">
@@ -1940,7 +1596,7 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
                             style={{ backgroundColor: swatch.hex }}
                             className={`h-6 w-6 rounded-full border-2 transition ${
                               selected
-                                ? 'scale-110 border-[#4A3B7A] ring-2 ring-[#B8A9E6]'
+                                ? 'scale-110 border-[#2a1a4a] ring-2 ring-[#c9a7eb]'
                                 : 'border-white shadow-sm hover:scale-110'
                             }`}
                           />
@@ -1948,9 +1604,9 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
                       })}
                     </div>
 
-                    <span className="h-5 w-px bg-[#DDD5F7]" aria-hidden="true" />
+                    <span className="h-5 w-px bg-[#e4dced]" aria-hidden="true" />
 
-                    <div className="flex items-center gap-1 rounded-xl bg-[#F3F0FF] p-1">
+                    <div className="flex items-center gap-1 rounded-xl bg-[#f5f0fc] p-1">
                       {DRAW_THICKNESSES.map((t) => (
                         <button
                           key={t.id}
@@ -1958,8 +1614,8 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
                           onClick={() => setDrawThickness(t.id)}
                           className={`rounded-lg px-2.5 py-1 text-[11px] font-extrabold transition ${
                             drawThickness === t.id
-                              ? 'bg-white text-[#4A3B7A] shadow-sm'
-                              : 'text-[#6B5B9A] hover:text-[#4A3B7A]'
+                              ? 'bg-white text-[#5b3bb3] shadow-sm'
+                              : 'text-[#7b6e91] hover:text-[#5b3bb3]'
                           }`}
                         >
                           {t.label}
@@ -1971,7 +1627,7 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
                       type="button"
                       onClick={handleClearDrawings}
                       disabled={board.drawings.length === 0}
-                      className="inline-flex h-8 items-center gap-1 rounded-xl border border-[#DDD5F7] px-2.5 text-[11px] font-extrabold text-[#6B5B9A] transition hover:border-[#B8A9E6] hover:bg-[#E6E0FF] hover:text-[#4A3B7A] disabled:cursor-not-allowed disabled:opacity-40"
+                      className="inline-flex items-center gap-1 rounded-xl border border-[#e4dced] px-2.5 py-1.5 text-[11px] font-extrabold text-[#7b6e91] transition hover:border-[#f4ccd2] hover:bg-[#fff8f8] hover:text-[#b32e41] disabled:cursor-not-allowed disabled:opacity-40"
                     >
                       Clear Drawings
                     </button>
@@ -1980,14 +1636,14 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
 
                 {activeTool === 'eraser' && (
                   <>
-                    <span className="text-xs font-bold text-[#6B5B9A]">
+                    <span className="text-xs font-bold text-[#6d6275]">
                       Click or drag across a stroke to erase
                     </span>
                     <button
                       type="button"
                       onClick={handleClearDrawings}
                       disabled={board.drawings.length === 0}
-                      className="inline-flex h-8 items-center gap-1 rounded-xl border border-[#DDD5F7] px-2.5 text-[11px] font-extrabold text-[#6B5B9A] transition hover:border-[#B8A9E6] hover:bg-[#E6E0FF] hover:text-[#4A3B7A] disabled:cursor-not-allowed disabled:opacity-40"
+                      className="inline-flex items-center gap-1 rounded-xl border border-[#e4dced] px-2.5 py-1.5 text-[11px] font-extrabold text-[#7b6e91] transition hover:border-[#f4ccd2] hover:bg-[#fff8f8] hover:text-[#b32e41] disabled:cursor-not-allowed disabled:opacity-40"
                     >
                       Clear Drawings
                     </button>
@@ -1995,22 +1651,22 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
                 )}
 
                 {activeTool === 'sticky' && (
-                  <span className="text-xs font-extrabold text-[#4A3B7A]">
-                    Tap anywhere on the infinite canvas to drop a sticky note (ESC to cancel)
+                  <span className="text-xs font-extrabold text-[#7c5cd6]">
+                    Click anywhere on the canvas to drop a yellow sticky note (ESC to cancel)
                   </span>
                 )}
 
                 {activeTool === 'text' && (
-                  <span className="text-xs font-extrabold text-[#4A3B7A]">
-                    Tap anywhere on the infinite canvas to add free text (ESC to cancel)
+                  <span className="text-xs font-extrabold text-[#7c5cd6]">
+                    Click anywhere on the canvas to add a free text label (ESC to cancel)
                   </span>
                 )}
 
                 {activeTool === 'select' && (
-                  <span className="text-xs font-semibold text-[#7E6DB0]">
+                  <span className="text-xs font-bold text-[#8f7fa5]">
                     {linkMode
-                      ? 'Link Mode ON — tap two cards to connect them'
-                      : 'Drag empty space to pan • Pinch or +/- to zoom • Drag cards anywhere infinitely'}
+                      ? 'Link Mode ON — click two cards to connect them'
+                      : 'Drag cards, stickies & text • Click a card to edit • Side dots link cards'}
                   </span>
                 )}
               </div>
@@ -2018,7 +1674,7 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
 
             {/* Link in-progress banner */}
             {sourceCard && (
-              <div className="mt-3 flex items-center justify-between gap-3 rounded-xl border border-[#B8A9E6] bg-[#E6E0FF] px-4 py-2.5 text-xs font-extrabold text-[#4A3B7A]">
+              <div className="mt-3 hidden items-center justify-between gap-3 rounded-xl border border-[#c9a7eb] bg-[#f4ecfd] px-4 py-2.5 text-xs font-extrabold text-[#4e2fa1] md:flex">
                 <span>
                   Connecting from <strong>“{sourceCard.title || 'Image Card'}”</strong> — click another card or edge dot to finish linking.
                 </span>
@@ -2028,236 +1684,733 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
                     setLinkSourceId(null)
                     setLinkCursor(null)
                   }}
-                  className="rounded-lg bg-white px-2.5 py-1 text-xs font-extrabold text-[#4A3B7A] hover:bg-[#F3F0FF]"
+                  className="rounded-lg bg-white px-2.5 py-1 text-xs font-extrabold text-[#5b3bb3] hover:bg-[#ede6f7]"
                 >
                   Cancel (ESC)
                 </button>
               </div>
             )}
 
-            {/* UNIFIED INFINITE MILANOTE CANVAS (Works identically on Laptop + Phone!) */}
+            {/* DESKTOP FREE CANVAS (mounted ONLY on desktop so cards are never rendered twice) */}
+            {isDesktop && (
             <div className="relative mt-4">
+              {/* Top-Right Floating Zoom + Snap Controls */}
+              <div className="absolute right-4 top-4 z-40 flex items-center gap-2 rounded-xl border border-[#dfd2ef] bg-white/95 px-2.5 py-1.5 shadow-[0_8px_24px_rgba(42,26,74,0.12)] backdrop-blur-sm">
+                <button
+                  type="button"
+                  onClick={() => setSnapToGrid((prev) => !prev)}
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-extrabold transition ${
+                    snapToGrid
+                      ? 'bg-[#ede6f7] text-[#5b3bb3]'
+                      : 'text-[#8f7fa5] hover:bg-[#f6f1fc] hover:text-[#5b3bb3]'
+                  }`}
+                  title="Snap cards to 20px grid"
+                  aria-pressed={snapToGrid}
+                >
+                  <Grid3X3 size={14} />
+                  <span>Snap: {snapToGrid ? 'ON' : 'OFF'}</span>
+                </button>
+
+                <span className="h-5 w-px bg-[#e4dced]" aria-hidden="true" />
+
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={handleZoomOut}
+                    disabled={zoom <= MIN_ZOOM}
+                    className="grid h-7 w-7 place-items-center rounded-lg text-[#5b3bb3] transition hover:bg-[#ede6f7] disabled:cursor-not-allowed disabled:opacity-40"
+                    aria-label="Zoom out"
+                    title="Zoom out"
+                  >
+                    <Minus size={14} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleZoomReset}
+                    className="min-w-[54px] rounded-lg px-2 py-1 text-center text-xs font-extrabold text-[#2a1a4a] transition hover:bg-[#ede6f7]"
+                    title="Reset zoom to 100%"
+                  >
+                    {Math.round(zoom * 100)}%
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleZoomIn}
+                    disabled={zoom >= MAX_ZOOM}
+                    className="grid h-7 w-7 place-items-center rounded-lg text-[#5b3bb3] transition hover:bg-[#ede6f7] disabled:cursor-not-allowed disabled:opacity-40"
+                    aria-label="Zoom in"
+                    title="Zoom in"
+                  >
+                    <Plus size={14} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleZoomReset}
+                    className="ml-0.5 inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-extrabold text-[#6d6275] transition hover:bg-[#ede6f7] hover:text-[#5b3bb3]"
+                    title="Reset zoom to 100%"
+                  >
+                    <RotateCcw size={12} />
+                    Reset
+                  </button>
+                </div>
+              </div>
+
+              {/* Scrollable Canvas Viewport */}
               <div
                 ref={canvasScrollRef}
-                onPointerDown={handleViewportPointerDown}
-                onPointerMove={handleCanvasPointerMove}
-                onClick={handleCanvasClick}
-                onWheel={handleViewportWheel}
-                onTouchStart={handleViewportTouchStart}
-                onTouchMove={handleViewportTouchMove}
-                onTouchEnd={handleViewportTouchEnd}
-                style={{
-                  backgroundImage: 'radial-gradient(#C7BAE9 1.3px, transparent 1.3px)',
-                  backgroundSize: `${Math.max(12, 24 * zoom)}px ${Math.max(12, 24 * zoom)}px`,
-                  backgroundPosition: `${pan.x}px ${pan.y}px`,
-                }}
-                className={`relative h-[calc(100vh-260px)] min-h-[620px] w-full select-none overflow-hidden rounded-2xl border border-[#DDD5F7] bg-[#F3F0FF] shadow-inner touch-none ${canvasCursorClass}`}
-                aria-label="Infinite board canvas"
+                className="relative min-h-[800px] h-[calc(100vh-280px)] w-full overflow-auto rounded-2xl border border-[#dfd2ef] bg-[#f8f7fc] shadow-inner"
               >
-                {/* Transformed Infinite World Layer */}
                 <div
-                  ref={canvasSurfaceRef}
                   style={{
-                    transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${zoom})`,
-                    transformOrigin: '0 0',
+                    width: canvasDimensions.width * zoom,
+                    height: canvasDimensions.height * zoom,
+                    position: 'relative',
                   }}
-                  className="absolute left-0 top-0 h-0 w-0"
                 >
-                  {/* SVG Curved Links Layer */}
-                  <svg
-                    width="1"
-                    height="1"
-                    className="pointer-events-none absolute left-0 top-0 z-10 overflow-visible"
+                  <div
+                    ref={canvasSurfaceRef}
+                    onPointerMove={handleCanvasPointerMove}
+                    onClick={handleCanvasClick}
+                    style={{
+                      width: canvasDimensions.width,
+                      height: canvasDimensions.height,
+                      transform: `scale(${zoom})`,
+                      transformOrigin: '0 0',
+                      backgroundImage: 'radial-gradient(#d3c6e6 1.25px, transparent 1.25px)',
+                      backgroundSize: '20px 20px',
+                    }}
+                    className={`relative select-none ${canvasCursorClass}`}
                   >
-                    {visibleLinks.map((link) => {
-                      const fromCard = board.cards.find((c) => c.id === link.fromCardId)
-                      const toCard = board.cards.find((c) => c.id === link.toCardId)
-                      if (!fromCard || !toCard) return null
+                    {/* SVG Curved Links Layer */}
+                    <svg
+                      width={canvasDimensions.width}
+                      height={canvasDimensions.height}
+                      className="pointer-events-none absolute inset-0 z-10 overflow-visible"
+                    >
+                      {visibleLinks.map((link) => {
+                        const fromCard = board.cards.find((c) => c.id === link.fromCardId)
+                        const toCard = board.cards.find((c) => c.id === link.toCardId)
+                        if (!fromCard || !toCard) return null
 
-                      const geom = getLinkGeometry(fromCard, toCard)
-                      const isHovered = hoveredLinkId === link.id
+                        const geom = getLinkGeometry(fromCard, toCard)
+                        const isHovered = hoveredLinkId === link.id
 
-                      return (
-                        <g
-                          key={link.id}
-                          className={activeTool === 'select' ? 'pointer-events-auto' : 'pointer-events-none'}
-                          onMouseEnter={() => setHoveredLinkId(link.id)}
-                          onMouseLeave={() =>
-                            setHoveredLinkId((prev) => (prev === link.id ? null : prev))
-                          }
-                        >
-                          <path
-                            d={geom.path}
-                            fill="none"
-                            stroke="transparent"
-                            strokeWidth={18}
-                            className="cursor-pointer"
-                          />
-                          <path
-                            d={geom.path}
-                            fill="none"
-                            stroke={isHovered ? '#4A3B7A' : '#B8A9E6'}
-                            strokeWidth={isHovered ? 3 : 2.4}
-                            strokeLinecap="round"
-                          />
-                          <circle
-                            cx={geom.x1}
-                            cy={geom.y1}
-                            r={3.5}
-                            fill={isHovered ? '#4A3B7A' : '#B8A9E6'}
-                          />
-                          <circle
-                            cx={geom.x2}
-                            cy={geom.y2}
-                            r={4}
-                            fill={isHovered ? '#4A3B7A' : '#B8A9E6'}
-                          />
+                        return (
                           <g
-                            transform={`translate(${geom.midX}, ${geom.midY})`}
-                            onClick={(event) => {
-                              event.stopPropagation()
-                              handleDeleteLink(link.id)
-                            }}
-                            className={`cursor-pointer transition-opacity ${
-                              isHovered ? 'opacity-100' : 'opacity-0'
-                            }`}
-                            role="button"
-                            aria-label="Delete link"
+                            key={link.id}
+                            className={activeTool === 'select' ? 'pointer-events-auto' : 'pointer-events-none'}
+                            onMouseEnter={() => setHoveredLinkId(link.id)}
+                            onMouseLeave={() =>
+                              setHoveredLinkId((prev) => (prev === link.id ? null : prev))
+                            }
                           >
-                            <circle r={12} fill="#ffffff" stroke="#4A3B7A" strokeWidth={1.8} />
                             <path
-                              d="M -4 -4 L 4 4 M 4 -4 L -4 4"
-                              stroke="#4A3B7A"
-                              strokeWidth={2}
+                              d={geom.path}
+                              fill="none"
+                              stroke="transparent"
+                              strokeWidth={18}
+                              className="cursor-pointer"
+                            />
+                            <path
+                              d={geom.path}
+                              fill="none"
+                              stroke={isHovered ? '#7c5cd6' : '#a993cc'}
+                              strokeWidth={isHovered ? 3 : 2.3}
                               strokeLinecap="round"
                             />
+                            <circle
+                              cx={geom.x1}
+                              cy={geom.y1}
+                              r={3.5}
+                              fill={isHovered ? '#7c5cd6' : '#a993cc'}
+                            />
+                            <circle
+                              cx={geom.x2}
+                              cy={geom.y2}
+                              r={4}
+                              fill={isHovered ? '#7c5cd6' : '#a993cc'}
+                            />
+                            <g
+                              transform={`translate(${geom.midX}, ${geom.midY})`}
+                              onClick={(event) => {
+                                event.stopPropagation()
+                                handleDeleteLink(link.id)
+                              }}
+                              className={`cursor-pointer transition-opacity ${
+                                isHovered ? 'opacity-100' : 'opacity-0'
+                              }`}
+                              role="button"
+                              aria-label="Delete link"
+                            >
+                              <circle r={12} fill="#ffffff" stroke="#d45464" strokeWidth={1.8} />
+                              <path
+                                d="M -4 -4 L 4 4 M 4 -4 L -4 4"
+                                stroke="#b32e41"
+                                strokeWidth={2}
+                                strokeLinecap="round"
+                              />
+                            </g>
                           </g>
-                        </g>
+                        )
+                      })}
+
+                      {previewPath && (
+                        <path
+                          d={previewPath}
+                          fill="none"
+                          stroke="#7c5cd6"
+                          strokeWidth={2.2}
+                          strokeDasharray="6 6"
+                          strokeLinecap="round"
+                        />
+                      )}
+                    </svg>
+
+                    {/* Empty Filter / Board State inside Canvas */}
+                    {filteredCards.length === 0 &&
+                      board.stickies.length === 0 &&
+                      board.texts.length === 0 && (
+                        <div className="absolute left-1/2 top-44 z-20 w-[420px] -translate-x-1/2 rounded-2xl border border-dashed border-[#c9a7eb] bg-white/95 p-10 text-center shadow-sm">
+                          <Sparkles className="mx-auto text-[#a98ce3]" size={28} />
+                          <h2 className="mt-3 text-lg font-extrabold text-[#2a1a4a]">
+                            {activeFilter === 'All'
+                              ? 'No cards on this board yet'
+                              : `No ${activeFilter} cards yet`}
+                          </h2>
+                          <p className="mt-1 text-sm font-semibold text-[#7b6e91]">
+                            {activeFilter === 'All'
+                              ? 'Click + Add Card, Sticky, Text, Image, or Draw to start.'
+                              : 'Switch back to All to see your other cards and links.'}
+                          </p>
+                          <div className="mt-5 flex justify-center gap-2">
+                            {activeFilter !== 'All' && (
+                              <button
+                                type="button"
+                                onClick={() => setActiveFilter('All')}
+                                className="button-secondary"
+                              >
+                                Show All Cards
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={openAddModal}
+                              className="rounded-xl bg-[#7c5cd6] px-4 py-2.5 text-xs font-extrabold text-white"
+                            >
+                              + Add Card
+                            </button>
+                          </div>
+                        </div>
+                      )}
+
+                    {/* Draggable Cards (including Image Cards) */}
+                    {filteredCards.map((card) => {
+                      const colorCfg = getCardColorConfig(card.color)
+                      const linkedBook = getLinkedBookOption(card.linkedBookId)
+                      const pos = getItemPos('card', card.id, card.x, card.y)
+                      const cardW = getCardWidth(card.size)
+                      const isDragging = dragState?.kind === 'card' && dragState.itemId === card.id
+                      const isLinkSource = linkSourceId === card.id
+                      const interactive = activeTool === 'select'
+
+                      return (
+                        <article
+                          key={card.id}
+                          ref={(node) => registerCardNode(card.id, node)}
+                          onPointerDown={(event) => handleCardPointerDown(event, card)}
+                          style={{
+                            left: pos.x,
+                            top: pos.y,
+                            width: cardW,
+                            backgroundColor: '#FFFDF9',
+                            borderColor: '#E8DDD1',
+                            color: '#2C1E16',
+                          }}
+                          className={`board-card group absolute rounded-2xl border transition-shadow ${
+                            !interactive
+                              ? 'pointer-events-none z-20 shadow-[0_6px_20px_rgba(44,30,22,0.06)]'
+                              : isDragging
+                                ? 'z-30 cursor-grabbing shadow-[0_22px_48px_rgba(44,30,22,0.18)] ring-2 ring-[#C98992]'
+                                : isLinkSource
+                                  ? 'z-[25] cursor-pointer shadow-[0_14px_34px_rgba(44,30,22,0.16)] ring-2 ring-[#C98992]'
+                                  : linkMode
+                                    ? 'z-20 cursor-crosshair shadow-[0_6px_20px_rgba(44,30,22,0.06)] hover:ring-2 hover:ring-[#C98992]'
+                                    : 'z-20 cursor-grab shadow-[0_6px_20px_rgba(44,30,22,0.06)] hover:shadow-[0_12px_28px_rgba(44,30,22,0.1)]'
+                          }`}
+                        >
+                          {/* Left Edge Link Dot Handle */}
+                          <button
+                            type="button"
+                            data-link-handle="true"
+                            onClick={(event) => {
+                              event.stopPropagation()
+                              if (activeTool === 'select') handleConnectAction(card.id)
+                            }}
+                            title={
+                              isLinkSource
+                                ? 'Click to cancel link'
+                                : linkSourceId
+                                  ? `Link to ${card.title || 'Image Card'}`
+                                  : `Start link from ${card.title || 'Image Card'}`
+                            }
+                            aria-label={`Link handle left for ${card.title || 'Image Card'}`}
+                            className={`absolute -left-2.5 top-1/2 z-30 h-5 w-5 -translate-y-1/2 rounded-full border-2 transition ${
+                              isLinkSource
+                                ? 'scale-125 border-white bg-[#7c5cd6] shadow-[0_0_0_4px_rgba(124,92,214,0.28)]'
+                                : linkSourceId || linkMode
+                                  ? 'border-[#7c5cd6] bg-white hover:scale-125 hover:bg-[#7c5cd6]'
+                                  : 'border-[#b9a3de] bg-white opacity-80 group-hover:opacity-100 hover:scale-125 hover:border-[#7c5cd6] hover:bg-[#7c5cd6]'
+                            }`}
+                          />
+
+                          {/* Right Edge Link Dot Handle */}
+                          <button
+                            type="button"
+                            data-link-handle="true"
+                            onClick={(event) => {
+                              event.stopPropagation()
+                              if (activeTool === 'select') handleConnectAction(card.id)
+                            }}
+                            title={
+                              isLinkSource
+                                ? 'Click to cancel link'
+                                : linkSourceId
+                                  ? `Link to ${card.title || 'Image Card'}`
+                                  : `Start link from ${card.title || 'Image Card'}`
+                            }
+                            aria-label={`Link handle right for ${card.title || 'Image Card'}`}
+                            className={`absolute -right-2.5 top-1/2 z-30 h-5 w-5 -translate-y-1/2 rounded-full border-2 transition ${
+                              isLinkSource
+                                ? 'scale-125 border-white bg-[#7c5cd6] shadow-[0_0_0_4px_rgba(124,92,214,0.28)]'
+                                : linkSourceId || linkMode
+                                  ? 'border-[#7c5cd6] bg-white hover:scale-125 hover:bg-[#7c5cd6]'
+                                  : 'border-[#b9a3de] bg-white opacity-80 group-hover:opacity-100 hover:scale-125 hover:border-[#7c5cd6] hover:bg-[#7c5cd6]'
+                            }`}
+                          />
+
+                          <div
+                            className="h-1.5 w-full rounded-t-2xl"
+                            style={{ backgroundColor: '#C98992' }}
+                          />
+
+                          <div className="p-5">
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E8DDD1] bg-[#FAF6F0] px-2.5 py-1 text-[11px] font-bold text-[#5A473C]">
+                                  {getTypeIcon(card.type)}
+                                  {card.type}
+                                </span>
+                                {card.isTemplate && (
+                                  <span className="rounded-full bg-[#F6E9EB] px-2 py-0.5 text-[10px] font-bold text-[#8F4F59]">
+                                    Template
+                                  </span>
+                                )}
+                              </div>
+
+                              <div className="flex items-center gap-0.5">
+                                <button
+                                  type="button"
+                                  onClick={(event) => {
+                                    event.stopPropagation()
+                                    handleToggleCollapse(card.id)
+                                  }}
+                                  className="rounded-lg px-1.5 py-1 text-[11px] font-bold text-[#6E5A4E] transition hover:bg-[#F4ECE2] hover:text-[#2C1E16]"
+                                  title={card.collapsed ? 'Expand card' : 'Collapse card'}
+                                  aria-label={
+                                    card.collapsed
+                                      ? `Expand ${card.title || 'card'}`
+                                      : `Collapse ${card.title || 'card'}`
+                                  }
+                                >
+                                  {card.collapsed ? '▼' : '▲'}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={(event) => {
+                                    event.stopPropagation()
+                                    openEditModal(card)
+                                  }}
+                                  className="rounded-lg p-1.5 text-[#6E5A4E] transition hover:bg-[#F4ECE2] hover:text-[#2C1E16]"
+                                  title="Edit card"
+                                  aria-label={`Edit ${card.title || 'card'}`}
+                                >
+                                  <Pencil size={13} />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={(event) => {
+                                    event.stopPropagation()
+                                    handleDeleteCard(card.id)
+                                  }}
+                                  className="rounded-lg p-1.5 text-[#8C7769] transition hover:bg-[#F6E9EB] hover:text-[#8F4F59]"
+                                  title="Delete card"
+                                  aria-label={`Delete ${card.title || 'card'}`}
+                                >
+                                  <Trash2 size={13} />
+                                </button>
+                              </div>
+                            </div>
+
+                            {card.title && (
+                              <h2 className="board-card-title mt-3 text-[16px] font-bold leading-snug text-[#2C1E16]">
+                                {card.title}
+                              </h2>
+                            )}
+
+                            {!card.collapsed && (
+                              <>
+                                {card.imageData && (
+                                  <div className="relative mt-3 overflow-hidden rounded-xl border border-[#E8DDD1] bg-[#FAF6F0]">
+                                    <img
+                                      src={card.imageData}
+                                      alt={card.title || 'Uploaded mood image'}
+                                      draggable={false}
+                                      onLoad={measureCardHeights}
+                                      className="block max-h-56 w-full object-cover"
+                                    />
+                                  </div>
+                                )}
+
+                                {card.notes && (
+                                  <p className="mt-2 whitespace-pre-wrap text-[13px] font-medium leading-5 text-[#5A473C]">
+                                    {card.notes}
+                                  </p>
+                                )}
+
+                                <div className="mt-4 space-y-2.5 border-t border-[#EFE5DA] pt-3">
+                                  {linkedBook && (
+                                    <div className="space-y-2">
+                                      <div className="flex flex-wrap items-center gap-1.5">
+                                        <span className="inline-flex items-center gap-1 rounded-lg bg-[#FAF6F0] px-2 py-0.5 text-[10px] font-bold text-[#2C1E16] ring-1 ring-[#E8DDD1]">
+                                          <BookOpen size={11} className="text-[#C98992]" />
+                                          {linkedBook.label}
+                                        </span>
+                                        {card.linkedChapter && (
+                                          <span className="rounded-lg bg-[#FAF6F0] px-2 py-0.5 text-[10px] font-semibold text-[#6E5A4E] ring-1 ring-[#E8DDD1]">
+                                            {card.linkedChapter}
+                                          </span>
+                                        )}
+                                      </div>
+
+                                      <Link
+                                        href={buildReaderUrl({
+                                          bookId: card.linkedBookId,
+                                          chapter: card.linkedChapter || undefined,
+                                          boardId: board.id,
+                                          cardTitle: card.title || linkedBook.label,
+                                        })}
+                                        onClick={(event) => event.stopPropagation()}
+                                        className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-[#F4ECE2] px-3 text-xs font-bold text-[#2C1E16] transition hover:bg-[#2C1E16] hover:text-[#FFFDF9]"
+                                      >
+                                        {card.linkedChapter ? '📖 Open in Book →' : '📖 Open Book →'}
+                                      </Link>
+                                    </div>
+                                  )}
+
+                                  <div className="flex items-center justify-between text-[10px] font-semibold text-[#8C7769]">
+                                    <span className="inline-flex items-center gap-1">
+                                      <Calendar size={11} />
+                                      {formatBoardDate(card.createdAt)}
+                                    </span>
+                                    <span className="inline-flex items-center gap-1">
+                                      <span
+                                        className="h-2.5 w-2.5 rounded-full border border-[#D8C9B8]"
+                                        style={{ backgroundColor: colorCfg.dot }}
+                                      />
+                                      {colorCfg.label}
+                                    </span>
+                                  </div>
+                                </div>
+                              </>
+                            )}
+                          </div>
+                        </article>
                       )
                     })}
 
-                    {previewPath && (
-                      <path
-                        d={previewPath}
-                        fill="none"
-                        stroke="#4A3B7A"
-                        strokeWidth={2.2}
-                        strokeDasharray="6 6"
-                        strokeLinecap="round"
-                      />
-                    )}
-                  </svg>
+                    {/* Sticky Notes (200x200, separate from cards, unaffected by card filter pills) */}
+                    {board.stickies.map((sticky) => {
+                      const cfg = getStickyColorConfig(sticky.color)
+                      const pos = getItemPos('sticky', sticky.id, sticky.x, sticky.y)
+                      const isDragging =
+                        dragState?.kind === 'sticky' && dragState.itemId === sticky.id
+                      const interactive = activeTool === 'select'
 
-                  {/* Draggable Cards — True Per-Card Tag Colors + Comment Button */}
-                  {filteredCards.map((card, idx) => {
+                      return (
+                        <div
+                          key={sticky.id}
+                          onPointerDown={(event) => handleStickyPointerDown(event, sticky)}
+                          style={{
+                            left: pos.x,
+                            top: pos.y,
+                            width: 200,
+                            height: 200,
+                            backgroundColor: cfg.bgHex,
+                            borderColor: cfg.borderHex,
+                          }}
+                          className={`absolute flex flex-col overflow-hidden rounded-xl border transition-shadow ${
+                            !interactive
+                              ? 'pointer-events-none z-20 shadow-[0_8px_18px_rgba(42,26,74,0.12)]'
+                              : isDragging
+                                ? 'z-30 cursor-grabbing shadow-[0_20px_36px_rgba(42,26,74,0.22)] ring-2 ring-[#7c5cd6]/40'
+                                : 'z-[25] cursor-grab shadow-[0_8px_20px_rgba(42,26,74,0.12)] hover:shadow-[0_12px_26px_rgba(42,26,74,0.16)]'
+                          }`}
+                        >
+                          <div
+                            style={{ backgroundColor: cfg.headerHex }}
+                            className="flex h-7 shrink-0 items-center justify-between px-2"
+                          >
+                            <div className="flex items-center gap-1">
+                              {STICKY_COLORS.map((swatch) => (
+                                <button
+                                  key={swatch.id}
+                                  type="button"
+                                  onClick={(event) => {
+                                    event.stopPropagation()
+                                    handleUpdateSticky(sticky.id, { color: swatch.id as StickyColor })
+                                  }}
+                                  title={swatch.label}
+                                  aria-label={`Sticky color ${swatch.label}`}
+                                  style={{ backgroundColor: swatch.dotHex }}
+                                  className={`h-3.5 w-3.5 rounded-full border ${
+                                    sticky.color === swatch.id
+                                      ? 'border-[#2a1a4a] scale-110'
+                                      : 'border-white/80 opacity-85 hover:opacity-100'
+                                  }`}
+                                />
+                              ))}
+                            </div>
+                            <button
+                              type="button"
+                              onClick={(event) => {
+                                event.stopPropagation()
+                                handleDeleteSticky(sticky.id)
+                              }}
+                              className="rounded p-0.5 text-[#5c4f6b] transition hover:bg-black/10 hover:text-[#9e2b3b]"
+                              aria-label="Delete sticky note"
+                              title="Delete sticky note"
+                            >
+                              <X size={13} />
+                            </button>
+                          </div>
+
+                          <textarea
+                            autoFocus={focusStickyId === sticky.id}
+                            value={sticky.text}
+                            onFocus={() => {
+                              if (focusStickyId === sticky.id) setFocusStickyId(null)
+                            }}
+                            onChange={(event) =>
+                              handleUpdateSticky(sticky.id, { text: event.target.value })
+                            }
+                            placeholder="Write a sticky note..."
+                            className="h-full w-full flex-1 resize-none bg-transparent p-3 text-[13px] font-bold leading-5 text-[#2d2238] outline-none placeholder:text-[#7c6e59]/70"
+                          />
+                        </div>
+                      )
+                    })}
+
+                    {/* Free Text Boxes */}
+                    {board.texts.map((tb) => {
+                      const sizeCfg = getTextBoxSizeConfig(tb.size)
+                      const colorCfg = getTextBoxColorConfig(tb.color)
+                      const pos = getItemPos('text', tb.id, tb.x, tb.y)
+                      const isDragging = dragState?.kind === 'text' && dragState.itemId === tb.id
+                      const isSelected = selectedTextId === tb.id
+                      const interactive = activeTool === 'select'
+
+                      return (
+                        <div
+                          key={tb.id}
+                          onPointerDown={(event) => handleTextPointerDown(event, tb)}
+                          style={{ left: pos.x, top: pos.y }}
+                          className={`group absolute min-w-[180px] max-w-[440px] rounded-xl px-2 py-1 transition ${
+                            !interactive
+                              ? 'pointer-events-none z-20'
+                              : isDragging
+                                ? 'z-30 cursor-grabbing bg-white/80 shadow-lg ring-2 ring-[#7c5cd6]/40'
+                                : isSelected
+                                  ? 'z-[25] bg-white/75 ring-1 ring-[#c9a7eb]'
+                                  : 'z-[25] hover:bg-white/60 hover:ring-1 hover:ring-[#dfd2ef]'
+                          }`}
+                        >
+                          {/* Mini control bar on hover/selection */}
+                          {interactive && (
+                            <div
+                              className={`mb-1 flex items-center gap-1.5 rounded-lg border border-[#e4dced] bg-white px-2 py-1 shadow-sm transition-opacity ${
+                                isSelected ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
+                              }`}
+                            >
+                              <span
+                                className="cursor-grab text-[#8f7fa5]"
+                                title="Drag to move text"
+                              >
+                                <GripHorizontal size={13} />
+                              </span>
+                              <div className="flex items-center gap-0.5">
+                                {TEXT_BOX_SIZES.map((s) => (
+                                  <button
+                                    key={s.id}
+                                    type="button"
+                                    onClick={(event) => {
+                                      event.stopPropagation()
+                                      handleUpdateTextBox(tb.id, { size: s.id as TextBoxSize })
+                                    }}
+                                    className={`rounded px-1.5 py-0.5 text-[10px] font-extrabold ${
+                                      tb.size === s.id
+                                        ? 'bg-[#ede6f7] text-[#5b3bb3]'
+                                        : 'text-[#8f7fa5] hover:text-[#5b3bb3]'
+                                    }`}
+                                    title={s.label}
+                                  >
+                                    {s.label[0]}
+                                  </button>
+                                ))}
+                              </div>
+                              <span className="h-3.5 w-px bg-[#e4dced]" />
+                              <div className="flex items-center gap-1">
+                                {TEXT_BOX_COLORS.map((c) => (
+                                  <button
+                                    key={c.id}
+                                    type="button"
+                                    onClick={(event) => {
+                                      event.stopPropagation()
+                                      handleUpdateTextBox(tb.id, { color: c.id as TextBoxColor })
+                                    }}
+                                    title={c.label}
+                                    aria-label={`Text color ${c.label}`}
+                                    className={`h-3.5 w-3.5 rounded-full ${c.dotClass} ${
+                                      tb.color === c.id ? 'ring-2 ring-[#c9a7eb] ring-offset-1' : ''
+                                    }`}
+                                  />
+                                ))}
+                              </div>
+                              <button
+                                type="button"
+                                onClick={(event) => {
+                                  event.stopPropagation()
+                                  handleDeleteTextBox(tb.id)
+                                }}
+                                className="ml-auto rounded p-0.5 text-[#8f7fa5] hover:bg-[#fff0f2] hover:text-[#b32e41]"
+                                aria-label="Delete text box"
+                              >
+                                <X size={12} />
+                              </button>
+                            </div>
+                          )}
+
+                          <input
+                            type="text"
+                            autoFocus={focusTextId === tb.id}
+                            value={tb.text}
+                            onFocus={() => {
+                              setSelectedTextId(tb.id)
+                              if (focusTextId === tb.id) setFocusTextId(null)
+                            }}
+                            onChange={(event) =>
+                              handleUpdateTextBox(tb.id, { text: event.target.value })
+                            }
+                            placeholder="Click to type..."
+                            style={{ color: colorCfg.hex }}
+                            className={`w-full bg-transparent font-extrabold tracking-[-0.02em] outline-none placeholder:font-bold placeholder:text-[#9b8bad]/70 ${sizeCfg.className}`}
+                          />
+                        </div>
+                      )
+                    })}
+
+                    {/* SVG Freehand Drawings Layer (interactive above cards when Draw/Eraser active) */}
+                    <svg
+                      width={canvasDimensions.width}
+                      height={canvasDimensions.height}
+                      onPointerDown={handleDrawOverlayPointerDown}
+                      onPointerMove={handleDrawOverlayPointerMove}
+                      onPointerUp={handleDrawOverlayPointerUp}
+                      onPointerCancel={handleDrawOverlayPointerUp}
+                      className={`absolute inset-0 overflow-visible ${
+                        activeTool === 'draw' || activeTool === 'eraser'
+                          ? 'pointer-events-auto z-[35]'
+                          : 'pointer-events-none z-[28]'
+                      }`}
+                    >
+                      {board.drawings.map((stroke) => (
+                        <path
+                          key={stroke.id}
+                          d={strokePointsToPath(stroke.points)}
+                          fill="none"
+                          stroke={stroke.color}
+                          strokeWidth={getStrokeWidth(stroke.thickness)}
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      ))}
+
+                      {activeStroke && (
+                        <path
+                          d={strokePointsToPath(activeStroke.points)}
+                          fill="none"
+                          stroke={activeStroke.color}
+                          strokeWidth={getStrokeWidth(activeStroke.thickness)}
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      )}
+                    </svg>
+                  </div>
+                </div>
+              </div>
+            </div>
+            )}
+
+            {/* MOBILE FALLBACK GRID LIST (mounted ONLY on mobile so cards are never rendered twice) */}
+            {!isDesktop && (
+            <div className="mt-5 space-y-6">
+              {filteredCards.length === 0 ? (
+                <div className="rounded-2xl border border-dashed border-[#c9a7eb] bg-[#f8f3fd] p-10 text-center">
+                  <Sparkles className="mx-auto text-[#a98ce3]" size={26} />
+                  <h2 className="mt-3 text-base font-extrabold text-[#2a1a4a]">
+                    {activeFilter === 'All'
+                      ? 'No cards on this board yet'
+                      : `No ${activeFilter} cards yet`}
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={openAddModal}
+                    className="mt-4 rounded-xl bg-[#7c5cd6] px-4 py-2 text-xs font-extrabold text-white"
+                  >
+                    + Add Card
+                  </button>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 gap-4">
+                  {filteredCards.map((card) => {
                     const colorCfg = getCardColorConfig(card.color)
                     const linkedBook = getLinkedBookOption(card.linkedBookId)
-                    const pos = getCardDisplayPos(card, idx)
-                    const cardW = getCardWidth(card.size)
-                    const isDragging = dragState?.kind === 'card' && dragState.itemId === card.id
-                    const isLinkSource = linkSourceId === card.id
-                    const interactive = activeTool === 'select'
-                    const commentCount = (card.comments ?? []).length
+                    const connectedCount = board.links.filter(
+                      (l) => l.fromCardId === card.id || l.toCardId === card.id
+                    ).length
 
                     return (
                       <article
                         key={card.id}
-                        ref={(node) => registerCardNode(card.id, node)}
-                        data-card-color={colorCfg.id}
-                        onPointerDown={(event) => handleCardPointerDown(event, card)}
                         style={{
-                          left: pos.x,
-                          top: pos.y,
-                          width: cardW,
-                          backgroundColor: colorCfg.bg,
-                          borderColor: colorCfg.border,
-                          color: colorCfg.text,
+                          backgroundColor: '#FFFDF9',
+                          borderColor: '#E8DDD1',
+                          color: '#2C1E16',
                         }}
-                        className={`board-card group absolute rounded-2xl border-2 transition-shadow ${
-                          !interactive
-                            ? 'pointer-events-none z-20 shadow-[0_8px_22px_rgba(74,59,122,0.08)]'
-                            : isDragging
-                              ? 'z-30 cursor-grabbing shadow-[0_22px_48px_rgba(74,59,122,0.2)] ring-2 ring-[#4A3B7A]'
-                              : isLinkSource
-                                ? 'z-[25] cursor-pointer shadow-[0_14px_34px_rgba(74,59,122,0.18)] ring-2 ring-[#4A3B7A]'
-                                : linkMode
-                                  ? 'z-20 cursor-crosshair shadow-[0_8px_22px_rgba(74,59,122,0.08)] hover:ring-2 hover:ring-[#4A3B7A]'
-                                  : 'z-20 cursor-grab shadow-[0_8px_22px_rgba(74,59,122,0.08)] hover:shadow-[0_14px_30px_rgba(74,59,122,0.13)]'
-                        }`}
+                        className="board-card overflow-hidden rounded-2xl border shadow-[0_6px_20px_rgba(44,30,22,0.06)] transition-shadow"
                       >
-                        {/* Left Edge Link Dot Handle */}
-                        <button
-                          type="button"
-                          data-link-handle="true"
-                          onClick={(event) => {
-                            event.stopPropagation()
-                            if (activeTool === 'select') handleConnectAction(card.id)
-                          }}
-                          title={
-                            isLinkSource
-                              ? 'Click to cancel link'
-                              : linkSourceId
-                                ? `Link to ${card.title || 'Image Card'}`
-                                : `Start link from ${card.title || 'Image Card'}`
-                          }
-                          aria-label={`Link handle left for ${card.title || 'Image Card'}`}
-                          className={`absolute -left-2.5 top-1/2 z-30 h-5 w-5 -translate-y-1/2 rounded-full border-2 transition ${
-                            isLinkSource
-                              ? 'scale-125 border-white bg-[#4A3B7A] shadow-[0_0_0_4px_rgba(184,169,230,0.45)]'
-                              : linkSourceId || linkMode
-                                ? 'border-[#4A3B7A] bg-white hover:scale-125 hover:bg-[#4A3B7A]'
-                                : 'border-[#B8A9E6] bg-white opacity-80 group-hover:opacity-100 hover:scale-125 hover:border-[#4A3B7A] hover:bg-[#4A3B7A]'
-                          }`}
-                        />
-
-                        {/* Right Edge Link Dot Handle */}
-                        <button
-                          type="button"
-                          data-link-handle="true"
-                          onClick={(event) => {
-                            event.stopPropagation()
-                            if (activeTool === 'select') handleConnectAction(card.id)
-                          }}
-                          title={
-                            isLinkSource
-                              ? 'Click to cancel link'
-                              : linkSourceId
-                                ? `Link to ${card.title || 'Image Card'}`
-                                : `Start link from ${card.title || 'Image Card'}`
-                          }
-                          aria-label={`Link handle right for ${card.title || 'Image Card'}`}
-                          className={`absolute -right-2.5 top-1/2 z-30 h-5 w-5 -translate-y-1/2 rounded-full border-2 transition ${
-                            isLinkSource
-                              ? 'scale-125 border-white bg-[#4A3B7A] shadow-[0_0_0_4px_rgba(184,169,230,0.45)]'
-                              : linkSourceId || linkMode
-                                ? 'border-[#4A3B7A] bg-white hover:scale-125 hover:bg-[#4A3B7A]'
-                                : 'border-[#B8A9E6] bg-white opacity-80 group-hover:opacity-100 hover:scale-125 hover:border-[#4A3B7A] hover:bg-[#4A3B7A]'
-                          }`}
-                        />
-
-                        {/* Card Top Border — Uses card's OWN colour tag */}
                         <div
-                          className="h-2 w-full rounded-t-[14px]"
-                          style={{ backgroundColor: colorCfg.topBar }}
+                          className="h-1.5 w-full rounded-t-2xl"
+                          style={{ backgroundColor: '#C98992' }}
                         />
-
                         <div className="p-5">
                           <div className="flex items-start justify-between gap-2">
                             <div className="flex flex-wrap items-center gap-1.5">
-                              {/* Tag Pill — Uses card's OWN colour tag */}
-                              <span
-                                className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold"
-                                style={{
-                                  backgroundColor: colorCfg.pillBg,
-                                  borderColor: colorCfg.border,
-                                  color: colorCfg.text,
-                                }}
-                              >
+                              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E8DDD1] bg-[#FAF6F0] px-2.5 py-1 text-[11px] font-bold text-[#5A473C]">
                                 {getTypeIcon(card.type)}
                                 {card.type}
                               </span>
                               {card.isTemplate && (
-                                <span className="rounded-full bg-[#E6E0FF] px-2 py-0.5 text-[10px] font-bold text-[#4A3B7A]">
+                                <span className="rounded-full bg-[#F6E9EB] px-2 py-0.5 text-[10px] font-bold text-[#8F4F59]">
                                   Template
                                 </span>
                               )}
@@ -2266,11 +2419,8 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
                             <div className="flex items-center gap-0.5">
                               <button
                                 type="button"
-                                onClick={(event) => {
-                                  event.stopPropagation()
-                                  handleToggleCollapse(card.id)
-                                }}
-                                className="rounded-lg px-1.5 py-1 text-[11px] font-bold opacity-75 transition hover:bg-black/5 hover:opacity-100"
+                                onClick={() => handleToggleCollapse(card.id)}
+                                className="rounded-lg px-1.5 py-1 text-[11px] font-bold text-[#6E5A4E] transition hover:bg-[#F4ECE2] hover:text-[#2C1E16]"
                                 title={card.collapsed ? 'Expand card' : 'Collapse card'}
                                 aria-label={
                                   card.collapsed
@@ -2282,11 +2432,8 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
                               </button>
                               <button
                                 type="button"
-                                onClick={(event) => {
-                                  event.stopPropagation()
-                                  openEditModal(card)
-                                }}
-                                className="rounded-lg p-1.5 opacity-75 transition hover:bg-black/5 hover:opacity-100"
+                                onClick={() => openEditModal(card)}
+                                className="rounded-lg p-1.5 text-[#6E5A4E] transition hover:bg-[#F4ECE2] hover:text-[#2C1E16]"
                                 title="Edit card"
                                 aria-label={`Edit ${card.title || 'card'}`}
                               >
@@ -2294,11 +2441,8 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
                               </button>
                               <button
                                 type="button"
-                                onClick={(event) => {
-                                  event.stopPropagation()
-                                  handleDeleteCard(card.id)
-                                }}
-                                className="rounded-lg p-1.5 opacity-75 transition hover:bg-black/5 hover:opacity-100"
+                                onClick={() => handleDeleteCard(card.id)}
+                                className="rounded-lg p-1.5 text-[#8C7769] transition hover:bg-[#F6E9EB] hover:text-[#8F4F59]"
                                 title="Delete card"
                                 aria-label={`Delete ${card.title || 'card'}`}
                               >
@@ -2308,10 +2452,7 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
                           </div>
 
                           {card.title && (
-                            <h2
-                              className="board-card-title mt-3 text-[16px] font-bold leading-snug"
-                              style={{ color: colorCfg.text }}
-                            >
+                            <h2 className="board-card-title mt-3 text-[16px] font-bold leading-snug text-[#2C1E16]">
                               {card.title}
                             </h2>
                           )}
@@ -2319,48 +2460,36 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
                           {!card.collapsed && (
                             <>
                               {card.imageData && (
-                                <div
-                                  className="relative mt-3 overflow-hidden rounded-xl border bg-white/80"
-                                  style={{ borderColor: colorCfg.border }}
-                                >
+                                <div className="relative mt-3 overflow-hidden rounded-xl border border-[#E8DDD1] bg-[#FAF6F0]">
                                   <img
                                     src={card.imageData}
                                     alt={card.title || 'Uploaded mood image'}
-                                    draggable={false}
-                                    onLoad={measureCardHeights}
                                     className="block max-h-56 w-full object-cover"
                                   />
                                 </div>
                               )}
 
                               {card.notes && (
-                                <p className="mt-2 whitespace-pre-wrap text-[13px] font-medium leading-5 opacity-90">
+                                <p className="mt-2 whitespace-pre-wrap text-[13px] font-medium leading-5 text-[#5A473C]">
                                   {card.notes}
                                 </p>
                               )}
 
-                              <div
-                                className="mt-4 space-y-2.5 border-t pt-3"
-                                style={{ borderColor: colorCfg.border }}
-                              >
+                              <div className="mt-4 space-y-2.5 border-t border-[#EFE5DA] pt-3">
                                 {linkedBook && (
                                   <div className="space-y-2">
                                     <div className="flex flex-wrap items-center gap-1.5">
-                                      <span
-                                        className="inline-flex items-center gap-1 rounded-lg bg-white/85 px-2 py-0.5 text-[10px] font-bold ring-1"
-                                        style={{ color: colorCfg.text, borderColor: colorCfg.border }}
-                                      >
-                                        <BookOpen size={11} style={{ color: colorCfg.topBar }} />
+                                      <span className="inline-flex items-center gap-1 rounded-lg bg-[#FAF6F0] px-2 py-0.5 text-[10px] font-bold text-[#2C1E16] ring-1 ring-[#E8DDD1]">
+                                        <BookOpen size={11} className="text-[#C98992]" />
                                         {linkedBook.label}
                                       </span>
                                       {card.linkedChapter && (
-                                        <span className="rounded-lg bg-white/85 px-2 py-0.5 text-[10px] font-semibold opacity-85 ring-1 ring-black/10">
+                                        <span className="rounded-lg bg-[#FAF6F0] px-2 py-0.5 text-[10px] font-semibold text-[#6E5A4E] ring-1 ring-[#E8DDD1]">
                                           {card.linkedChapter}
                                         </span>
                                       )}
                                     </div>
 
-                                    {/* Open in Book button — Uses card's OWN colour tag */}
                                     <Link
                                       href={buildReaderUrl({
                                         bookId: card.linkedBookId,
@@ -2368,52 +2497,33 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
                                         boardId: board.id,
                                         cardTitle: card.title || linkedBook.label,
                                       })}
-                                      onClick={(event) => event.stopPropagation()}
-                                      style={{
-                                        backgroundColor: colorCfg.buttonBg,
-                                        color: colorCfg.text,
-                                        borderColor: colorCfg.border,
-                                      }}
-                                      className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-extrabold transition hover:brightness-95"
+                                      className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-[#F4ECE2] px-3 text-xs font-bold text-[#2C1E16] transition hover:bg-[#2C1E16] hover:text-[#FFFDF9]"
                                     >
                                       {card.linkedChapter ? '📖 Open in Book →' : '📖 Open Book →'}
                                     </Link>
                                   </div>
                                 )}
 
-                                {/* Card Footer: Date + Comment Button with Count + Color Tag */}
-                                <div className="flex items-center justify-between gap-2 pt-0.5 text-[10px] font-semibold opacity-85">
+                                <div className="flex items-center justify-between text-[10px] font-semibold text-[#8C7769]">
                                   <span className="inline-flex items-center gap-1">
                                     <Calendar size={11} />
                                     {formatBoardDate(card.createdAt)}
                                   </span>
-
-                                  <div className="flex items-center gap-2">
-                                    <button
-                                      type="button"
-                                      onClick={(event) => {
-                                        event.stopPropagation()
-                                        setCommentCardId(card.id)
-                                      }}
-                                      aria-label={`Comments for ${card.title || 'card'} (${commentCount})`}
-                                      style={{
-                                        backgroundColor: colorCfg.pillBg,
-                                        color: colorCfg.text,
-                                      }}
-                                      className="inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-[11px] font-extrabold transition hover:brightness-95"
-                                    >
-                                      <MessageCircle size={12} />
-                                      <span>{commentCount}</span>
-                                    </button>
-
+                                  <span className="inline-flex items-center gap-2">
+                                    {connectedCount > 0 && (
+                                      <span className="inline-flex items-center gap-1 text-[#C98992]">
+                                        <Link2 size={11} />
+                                        {connectedCount} {connectedCount === 1 ? 'link' : 'links'}
+                                      </span>
+                                    )}
                                     <span className="inline-flex items-center gap-1">
                                       <span
-                                        className="h-2.5 w-2.5 rounded-full border border-black/15"
+                                        className="h-2.5 w-2.5 rounded-full border border-[#D8C9B8]"
                                         style={{ backgroundColor: colorCfg.dot }}
                                       />
                                       {colorCfg.label}
                                     </span>
-                                  </div>
+                                  </span>
                                 </div>
                               </div>
                             </>
@@ -2422,406 +2532,50 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
                       </article>
                     )
                   })}
+                </div>
+              )}
 
-                  {/* Sticky Notes */}
-                  {board.stickies.map((sticky) => {
-                    const cfg = getStickyColorConfig(sticky.color)
-                    const pos = getItemPos('sticky', sticky.id, sticky.x, sticky.y)
-                    const isDragging =
-                      dragState?.kind === 'sticky' && dragState.itemId === sticky.id
-                    const interactive = activeTool === 'select'
-
-                    return (
-                      <div
-                        key={sticky.id}
-                        onPointerDown={(event) => handleStickyPointerDown(event, sticky)}
-                        style={{
-                          left: pos.x,
-                          top: pos.y,
-                          width: 200,
-                          height: 200,
-                          backgroundColor: cfg.bgHex,
-                          borderColor: cfg.borderHex,
-                        }}
-                        className={`board-sticky absolute flex flex-col overflow-hidden rounded-xl border transition-shadow ${
-                          !interactive
-                            ? 'pointer-events-none z-20 shadow-[0_8px_18px_rgba(74,59,122,0.12)]'
-                            : isDragging
-                              ? 'z-30 cursor-grabbing shadow-[0_20px_36px_rgba(74,59,122,0.22)] ring-2 ring-[#4A3B7A]/40'
-                              : 'z-[25] cursor-grab shadow-[0_8px_20px_rgba(74,59,122,0.12)] hover:shadow-[0_12px_26px_rgba(74,59,122,0.16)]'
-                        }`}
-                      >
+              {/* Mobile Sticky Notes List */}
+              {board.stickies.length > 0 && (
+                <section>
+                  <h2 className="eyebrow mb-2">Sticky Notes ({board.stickies.length})</h2>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    {board.stickies.map((sticky) => {
+                      const cfg = getStickyColorConfig(sticky.color)
+                      return (
                         <div
-                          style={{ backgroundColor: cfg.headerHex }}
-                          className="flex h-7 shrink-0 items-center justify-between px-2"
+                          key={sticky.id}
+                          style={{ backgroundColor: cfg.bgHex, borderColor: cfg.borderHex }}
+                          className="rounded-xl border p-3 shadow-sm"
                         >
-                          <div className="flex items-center gap-1">
-                            {STICKY_COLORS.map((swatch) => (
-                              <button
-                                key={swatch.id}
-                                type="button"
-                                onClick={(event) => {
-                                  event.stopPropagation()
-                                  handleUpdateSticky(sticky.id, { color: swatch.id as StickyColor })
-                                }}
-                                title={swatch.label}
-                                aria-label={`Sticky color ${swatch.label}`}
-                                style={{ backgroundColor: swatch.dotHex }}
-                                className={`h-3.5 w-3.5 rounded-full border ${
-                                  sticky.color === swatch.id
-                                    ? 'scale-110 border-[#4A3B7A]'
-                                    : 'border-white/80 opacity-85 hover:opacity-100'
-                                }`}
-                              />
-                            ))}
-                          </div>
-                          <button
-                            type="button"
-                            onClick={(event) => {
-                              event.stopPropagation()
-                              handleDeleteSticky(sticky.id)
-                            }}
-                            className="rounded p-0.5 text-[#4A3B7A] transition hover:bg-black/10"
-                            aria-label="Delete sticky note"
-                            title="Delete sticky note"
-                          >
-                            <X size={13} />
-                          </button>
-                        </div>
-
-                        <textarea
-                          autoFocus={focusStickyId === sticky.id}
-                          value={sticky.text}
-                          onFocus={() => {
-                            if (focusStickyId === sticky.id) setFocusStickyId(null)
-                          }}
-                          onChange={(event) =>
-                            handleUpdateSticky(sticky.id, { text: event.target.value })
-                          }
-                          placeholder="Write a sticky note..."
-                          className="h-full w-full flex-1 resize-none bg-transparent p-3 text-[13px] font-bold leading-5 text-[#4A3B7A] outline-none placeholder:text-[#7E6DB0]/70"
-                        />
-                      </div>
-                    )
-                  })}
-
-                  {/* Free Text Boxes */}
-                  {board.texts.map((tb) => {
-                    const sizeCfg = getTextBoxSizeConfig(tb.size)
-                    const colorCfg = getTextBoxColorConfig(tb.color)
-                    const pos = getItemPos('text', tb.id, tb.x, tb.y)
-                    const isDragging = dragState?.kind === 'text' && dragState.itemId === tb.id
-                    const isSelected = selectedTextId === tb.id
-                    const interactive = activeTool === 'select'
-
-                    return (
-                      <div
-                        key={tb.id}
-                        onPointerDown={(event) => handleTextPointerDown(event, tb)}
-                        style={{ left: pos.x, top: pos.y }}
-                        className={`board-textbox group absolute min-w-[180px] max-w-[440px] rounded-xl px-2 py-1 transition ${
-                          !interactive
-                            ? 'pointer-events-none z-20'
-                            : isDragging
-                              ? 'z-30 cursor-grabbing bg-white/85 shadow-lg ring-2 ring-[#4A3B7A]/40'
-                              : isSelected
-                                ? 'z-[25] bg-white/80 ring-1 ring-[#B8A9E6]'
-                                : 'z-[25] hover:bg-white/60 hover:ring-1 hover:ring-[#DDD5F7]'
-                        }`}
-                      >
-                        {interactive && (
-                          <div
-                            className={`mb-1 flex items-center gap-1.5 rounded-lg border border-[#DDD5F7] bg-white px-2 py-1 shadow-sm transition-opacity ${
-                              isSelected ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
-                            }`}
-                          >
-                            <span
-                              className="cursor-grab text-[#7E6DB0]"
-                              title="Drag to move text"
-                            >
-                              <GripHorizontal size={13} />
-                            </span>
-                            <div className="flex items-center gap-0.5">
-                              {TEXT_BOX_SIZES.map((s) => (
-                                <button
-                                  key={s.id}
-                                  type="button"
-                                  onClick={(event) => {
-                                    event.stopPropagation()
-                                    handleUpdateTextBox(tb.id, { size: s.id as TextBoxSize })
-                                  }}
-                                  className={`rounded px-1.5 py-0.5 text-[10px] font-extrabold ${
-                                    tb.size === s.id
-                                      ? 'bg-[#E6E0FF] text-[#4A3B7A]'
-                                      : 'text-[#7E6DB0] hover:text-[#4A3B7A]'
-                                  }`}
-                                  title={s.label}
-                                >
-                                  {s.label[0]}
-                                </button>
-                              ))}
-                            </div>
-                            <span className="h-3.5 w-px bg-[#DDD5F7]" />
-                            <div className="flex items-center gap-1">
-                              {TEXT_BOX_COLORS.map((c) => (
-                                <button
-                                  key={c.id}
-                                  type="button"
-                                  onClick={(event) => {
-                                    event.stopPropagation()
-                                    handleUpdateTextBox(tb.id, { color: c.id as TextBoxColor })
-                                  }}
-                                  title={c.label}
-                                  aria-label={`Text color ${c.label}`}
-                                  className={`h-3.5 w-3.5 rounded-full ${c.dotClass} ${
-                                    tb.color === c.id ? 'ring-2 ring-[#B8A9E6] ring-offset-1' : ''
-                                  }`}
-                                />
-                              ))}
-                            </div>
+                          <div className="flex items-center justify-between">
+                            <span className="text-[11px] font-extrabold text-[#5c4f6b]">Sticky</span>
                             <button
                               type="button"
-                              onClick={(event) => {
-                                event.stopPropagation()
-                                handleDeleteTextBox(tb.id)
-                              }}
-                              className="ml-auto rounded p-0.5 text-[#7E6DB0] hover:bg-[#E6E0FF] hover:text-[#4A3B7A]"
-                              aria-label="Delete text box"
+                              onClick={() => handleDeleteSticky(sticky.id)}
+                              className="text-[#5c4f6b]"
+                              aria-label="Delete sticky"
                             >
-                              <X size={12} />
+                              <X size={14} />
                             </button>
                           </div>
-                        )}
-
-                        <input
-                          type="text"
-                          autoFocus={focusTextId === tb.id}
-                          value={tb.text}
-                          onFocus={() => {
-                            setSelectedTextId(tb.id)
-                            if (focusTextId === tb.id) setFocusTextId(null)
-                          }}
-                          onChange={(event) =>
-                            handleUpdateTextBox(tb.id, { text: event.target.value })
-                          }
-                          placeholder="Click to type..."
-                          style={{ color: colorCfg.hex }}
-                          className={`w-full bg-transparent font-extrabold tracking-[-0.02em] outline-none placeholder:font-bold placeholder:text-[#8E80BA]/70 ${sizeCfg.className}`}
-                        />
-                      </div>
-                    )
-                  })}
-
-                  {/* SVG Freehand Drawings Layer (transformed with world layer) */}
-                  <svg
-                    width="1"
-                    height="1"
-                    className="pointer-events-none absolute left-0 top-0 z-[28] overflow-visible"
-                  >
-                    {board.drawings.map((stroke) => (
-                      <path
-                        key={stroke.id}
-                        d={strokePointsToPath(stroke.points)}
-                        fill="none"
-                        stroke={stroke.color}
-                        strokeWidth={getStrokeWidth(stroke.thickness)}
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                    ))}
-
-                    {activeStroke && (
-                      <path
-                        d={strokePointsToPath(activeStroke.points)}
-                        fill="none"
-                        stroke={activeStroke.color}
-                        strokeWidth={getStrokeWidth(activeStroke.thickness)}
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                    )}
-                  </svg>
-                </div>
-
-                {/* Full-Viewport Draw / Eraser Pointer Capture Layer (works at any infinite coordinate!) */}
-                {(activeTool === 'draw' || activeTool === 'eraser') && (
-                  <div
-                    onPointerDown={handleDrawOverlayPointerDown}
-                    onPointerMove={handleDrawOverlayPointerMove}
-                    onPointerUp={handleDrawOverlayPointerUp}
-                    onPointerCancel={handleDrawOverlayPointerUp}
-                    className={`absolute inset-0 z-[35] touch-none ${canvasCursorClass}`}
-                  />
-                )}
-
-                {/* Empty Filter / Board State inside Canvas */}
-                {filteredCards.length === 0 &&
-                  board.stickies.length === 0 &&
-                  board.texts.length === 0 && (
-                    <div
-                      data-canvas-ui="true"
-                      className="absolute left-1/2 top-1/2 z-30 w-[min(90%,380px)] -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-dashed border-[#B8A9E6] bg-white/95 p-8 text-center shadow-sm"
-                    >
-                      <Sparkles className="mx-auto text-[#B8A9E6]" size={28} />
-                      <h2 className="mt-3 text-lg font-extrabold text-[#4A3B7A]">
-                        {activeFilter === 'All'
-                          ? 'No cards on this board yet'
-                          : `No ${activeFilter} cards yet`}
-                      </h2>
-                      <p className="mt-1 text-sm font-medium text-[#6B5B9A]">
-                        {activeFilter === 'All'
-                          ? 'Click + Add Card, Sticky, Text, Image, or Draw to start.'
-                          : 'Switch back to All to see your other cards and links.'}
-                      </p>
-                      <div className="mt-5 flex justify-center gap-2">
-                        {activeFilter !== 'All' && (
-                          <button
-                            type="button"
-                            onClick={() => setActiveFilter('All')}
-                            className="button-secondary"
-                          >
-                            Show All Cards
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={openAddModal}
-                          className="inline-flex h-10 items-center rounded-xl bg-[#4A3B7A] px-4 text-xs font-extrabold text-white"
-                        >
-                          + Add Card
-                        </button>
-                      </div>
-                    </div>
-                  )}
-
-                {/* Bottom-Left Floating Zoom + Snap + Reset Controls */}
-                <div
-                  data-canvas-ui="true"
-                  className="absolute bottom-2.5 left-2.5 z-40 flex items-center gap-1 rounded-2xl border border-[#DDD5F7] bg-white/95 px-1.5 py-1 shadow-[0_8px_24px_rgba(74,59,122,0.14)] backdrop-blur-sm sm:bottom-3 sm:left-3 sm:gap-1.5 sm:px-2.5 sm:py-1.5"
-                >
-                  <button
-                    type="button"
-                    onClick={() => setSnapToGrid((prev) => !prev)}
-                    className={`hidden items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-bold transition sm:inline-flex ${
-                      snapToGrid
-                        ? 'bg-[#E6E0FF] text-[#4A3B7A]'
-                        : 'text-[#6B5B9A] hover:bg-[#F3F0FF] hover:text-[#4A3B7A]'
-                    }`}
-                    title="Snap cards to 20px grid"
-                    aria-pressed={snapToGrid}
-                  >
-                    <Grid3X3 size={14} />
-                    <span>Snap: {snapToGrid ? 'ON' : 'OFF'}</span>
-                  </button>
-
-                  <span className="hidden h-5 w-px bg-[#DDD5F7] sm:inline-block" aria-hidden="true" />
-
-                  <div className="flex items-center gap-0.5">
-                    <button
-                      type="button"
-                      onClick={handleZoomOut}
-                      disabled={zoom <= MIN_ZOOM}
-                      className="grid h-7 w-7 place-items-center rounded-xl text-[#4A3B7A] transition hover:bg-[#E6E0FF] disabled:cursor-not-allowed disabled:opacity-40 sm:h-8 sm:w-8"
-                      aria-label="Zoom out"
-                      title="Zoom out"
-                    >
-                      <Minus size={14} />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleZoomReset}
-                      className="min-w-[40px] rounded-xl px-1 py-1 text-center text-[11px] font-extrabold text-[#4A3B7A] transition hover:bg-[#E6E0FF] sm:min-w-[48px] sm:px-1.5 sm:text-xs"
-                      title="Reset zoom and position"
-                    >
-                      {Math.round(zoom * 100)}%
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleZoomIn}
-                      disabled={zoom >= MAX_ZOOM}
-                      className="grid h-7 w-7 place-items-center rounded-xl text-[#4A3B7A] transition hover:bg-[#E6E0FF] disabled:cursor-not-allowed disabled:opacity-40 sm:h-8 sm:w-8"
-                      aria-label="Zoom in"
-                      title="Zoom in"
-                    >
-                      <Plus size={14} />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleZoomReset}
-                      className="ml-0.5 inline-flex h-7 items-center gap-1 rounded-xl border border-[#DDD5F7] bg-[#F3F0FF] px-2 text-[11px] font-bold text-[#4A3B7A] transition hover:bg-[#E6E0FF] sm:h-8 sm:px-2.5"
-                      title="Reset zoom & pan to 100%"
-                    >
-                      <RotateCcw size={12} />
-                      <span>Reset</span>
-                    </button>
+                          <textarea
+                            rows={3}
+                            value={sticky.text}
+                            onChange={(event) =>
+                              handleUpdateSticky(sticky.id, { text: event.target.value })
+                            }
+                            placeholder="Write a sticky note..."
+                            className="mt-1.5 w-full resize-none bg-transparent text-sm font-bold text-[#2d2238] outline-none"
+                          />
+                        </div>
+                      )
+                    })}
                   </div>
-                </div>
-
-                {/* Bottom-Right Live Mini-Map (Click to Pan!) */}
-                <div
-                  data-canvas-ui="true"
-                  className="absolute bottom-2.5 right-2.5 z-40 overflow-hidden rounded-2xl border border-[#C9BFEF] bg-white/95 p-1 shadow-[0_8px_24px_rgba(74,59,122,0.16)] backdrop-blur-sm sm:bottom-3 sm:right-3 sm:p-1.5"
-                  aria-label="Board mini-map"
-                >
-                  <div className="mb-1 flex items-center justify-between px-1">
-                    <span className="text-[9px] font-extrabold uppercase tracking-[0.12em] text-[#7E6DB0]">
-                      Mini-Map
-                    </span>
-                    <span className="text-[9px] font-bold text-[#6B5B9A]">
-                      {filteredCards.length} cards
-                    </span>
-                  </div>
-                  <div
-                    role="button"
-                    tabIndex={0}
-                    onClick={handleMiniMapClick}
-                    onKeyDown={(event) => {
-                      if (event.key === 'Enter' || event.key === ' ') handleZoomReset()
-                    }}
-                    style={{ width: miniMap.mmW, height: miniMap.mmH }}
-                    title="Click mini-map to jump anywhere on the infinite board"
-                    className="relative cursor-pointer overflow-hidden rounded-xl border border-[#E6E0FF] bg-[#F3F0FF]"
-                  >
-                    {miniMap.cards.map((mc) => (
-                      <span
-                        key={mc.id}
-                        style={{
-                          left: mc.left,
-                          top: mc.top,
-                          width: mc.width,
-                          height: mc.height,
-                          backgroundColor: mc.color,
-                        }}
-                        className="absolute rounded-[3px] opacity-90"
-                      />
-                    ))}
-
-                    {miniMap.stickies.map((ms) => (
-                      <span
-                        key={ms.id}
-                        style={{
-                          left: ms.left,
-                          top: ms.top,
-                          backgroundColor: ms.color,
-                        }}
-                        className="absolute h-2 w-2 rounded-[2px]"
-                      />
-                    ))}
-
-                    {/* Current Viewport Indicator Box */}
-                    <span
-                      style={{
-                        left: miniMap.viewport.left,
-                        top: miniMap.viewport.top,
-                        width: miniMap.viewport.width,
-                        height: miniMap.viewport.height,
-                      }}
-                      className="pointer-events-none absolute rounded-[4px] border-2 border-[#4A3B7A] bg-[#B8A9E6]/25"
-                    />
-                  </div>
-                </div>
-              </div>
+                </section>
+              )}
             </div>
+            )}
           </>
         )}
       </main>
@@ -2836,13 +2590,13 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
         >
           <div className="modal-card !w-[min(100%,540px)] max-h-[92vh] overflow-y-auto">
             <div className="flex items-center justify-between">
-              <h2 id="card-modal-title" className="font-serif-brand text-xl font-bold text-[#4A3B7A]">
+              <h2 id="card-modal-title" className="text-xl font-extrabold text-[#2a1a4a]">
                 {editingCardId ? 'Edit Card' : 'Add Card'}
               </h2>
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
-                className="rounded-lg p-2 text-[#6B5B9A] hover:bg-[#E6E0FF]"
+                className="rounded-lg p-2 text-[#8f7fa5] hover:bg-[#f3edfb]"
                 aria-label="Close"
               >
                 <X size={18} />
@@ -2851,7 +2605,7 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
 
             <form onSubmit={handleSaveCard} className="mt-4 space-y-4">
               {form.imageData && (
-                <div className="overflow-hidden rounded-xl border border-[#DDD5F7] bg-white">
+                <div className="overflow-hidden rounded-xl border border-[#e4dced] bg-white">
                   <img
                     src={form.imageData}
                     alt={form.title || 'Card image preview'}
@@ -2863,7 +2617,7 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
               <div>
                 <label
                   htmlFor="card-title-input"
-                  className="block text-xs font-extrabold uppercase tracking-[0.12em] text-[#7E6DB0]"
+                  className="block text-xs font-extrabold uppercase tracking-[0.12em] text-[#7b6e91]"
                 >
                   Title {form.imageData ? '(Optional)' : '*'}
                 </label>
@@ -2874,7 +2628,7 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
                   value={form.title}
                   onChange={(event) => setForm((prev) => ({ ...prev, title: event.target.value }))}
                   placeholder="e.g. Zaelin, Cottage Room, Footprint..."
-                  className="mt-1.5 h-11 w-full rounded-xl border border-[#DDD5F7] bg-white px-3.5 text-sm font-semibold text-[#4A3B7A] outline-none focus:border-[#4A3B7A] focus:ring-4 focus:ring-[#B8A9E6]/30"
+                  className="mt-1.5 h-11 w-full rounded-xl border border-[#ded2ed] bg-white px-3.5 text-sm font-semibold text-[#2a1a4a] outline-none focus:border-[#7c5cd6] focus:ring-4 focus:ring-[#c9a7eb]/25"
                 />
               </div>
 
@@ -2882,7 +2636,7 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
                 <div>
                   <label
                     htmlFor="card-type-select"
-                    className="block text-xs font-extrabold uppercase tracking-[0.12em] text-[#7E6DB0]"
+                    className="block text-xs font-extrabold uppercase tracking-[0.12em] text-[#7b6e91]"
                   >
                     Type
                   </label>
@@ -2892,7 +2646,7 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
                     onChange={(event) =>
                       setForm((prev) => ({ ...prev, type: event.target.value as BoardCardType }))
                     }
-                    className="mt-1.5 h-11 w-full rounded-xl border border-[#DDD5F7] bg-white px-3.5 text-sm font-bold text-[#4A3B7A] outline-none focus:border-[#4A3B7A]"
+                    className="mt-1.5 h-11 w-full rounded-xl border border-[#ded2ed] bg-white px-3.5 text-sm font-bold text-[#2a1a4a] outline-none focus:border-[#7c5cd6]"
                   >
                     {BOARD_CARD_TYPES.map((typeOption) => (
                       <option key={typeOption} value={typeOption}>
@@ -2903,7 +2657,7 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
                 </div>
 
                 <div>
-                  <p className="text-xs font-extrabold uppercase tracking-[0.12em] text-[#7E6DB0]">
+                  <p className="text-xs font-extrabold uppercase tracking-[0.12em] text-[#7b6e91]">
                     Card Size
                   </p>
                   <div className="mt-1.5 grid grid-cols-3 gap-1.5">
@@ -2916,8 +2670,8 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
                           onClick={() => setForm((prev) => ({ ...prev, size: sizeOption.id }))}
                           className={`h-11 rounded-xl border text-xs font-extrabold transition ${
                             active
-                              ? 'border-[#4A3B7A] bg-[#E6E0FF] text-[#4A3B7A]'
-                              : 'border-[#DDD5F7] bg-white text-[#6B5B9A] hover:border-[#B8A9E6]'
+                              ? 'border-[#7c5cd6] bg-[#ede6f7] text-[#5b3bb3]'
+                              : 'border-[#ded2ed] bg-white text-[#6d6275] hover:border-[#c9a7eb]'
                           }`}
                           title={`${sizeOption.width}px wide`}
                         >
@@ -2932,7 +2686,7 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
               <div>
                 <label
                   htmlFor="card-notes-input"
-                  className="block text-xs font-extrabold uppercase tracking-[0.12em] text-[#7E6DB0]"
+                  className="block text-xs font-extrabold uppercase tracking-[0.12em] text-[#7b6e91]"
                 >
                   Notes
                 </label>
@@ -2942,15 +2696,15 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
                   value={form.notes}
                   onChange={(event) => setForm((prev) => ({ ...prev, notes: event.target.value }))}
                   placeholder="Write details, lines, mood notes, or scene beats..."
-                  className="mt-1.5 w-full rounded-xl border border-[#DDD5F7] bg-white p-3.5 text-sm font-semibold text-[#4A3B7A] outline-none focus:border-[#4A3B7A] focus:ring-4 focus:ring-[#B8A9E6]/30"
+                  className="mt-1.5 w-full rounded-xl border border-[#ded2ed] bg-white p-3.5 text-sm font-semibold text-[#2a1a4a] outline-none focus:border-[#7c5cd6] focus:ring-4 focus:ring-[#c9a7eb]/25"
                 />
               </div>
 
               <div>
-                <p className="text-xs font-extrabold uppercase tracking-[0.12em] text-[#7E6DB0]">
-                  Color Tag
+                <p className="text-xs font-extrabold uppercase tracking-[0.12em] text-[#7b6e91]">
+                  Color
                 </p>
-                <div className="mt-2 flex flex-wrap items-center gap-2">
+                <div className="mt-2 flex flex-wrap items-center gap-2.5">
                   {BOARD_CARD_COLORS.map((swatch) => {
                     const selected = form.color === swatch.id
                     return (
@@ -2963,12 +2717,12 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
                         aria-pressed={selected}
                         className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-xs font-extrabold transition ${
                           selected
-                            ? 'border-[#4A3B7A] bg-[#E6E0FF] text-[#4A3B7A] ring-2 ring-[#B8A9E6]/50'
-                            : 'border-[#DDD5F7] bg-white text-[#6B5B9A] hover:border-[#B8A9E6]'
+                            ? 'border-[#2a1a4a] bg-[#f1e9fb] text-[#2a1a4a] ring-2 ring-[#7c5cd6]/30'
+                            : 'border-[#e4dced] bg-white text-[#6d6275] hover:border-[#c9a7eb]'
                         }`}
                       >
                         <span
-                          className="h-4 w-4 rounded-full border border-black/15"
+                          className="h-4 w-4 rounded-full border border-black/10"
                           style={{ backgroundColor: swatch.dot }}
                         />
                         <span>{swatch.label}</span>
@@ -2982,7 +2736,7 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
                 <div>
                   <label
                     htmlFor="card-book-select"
-                    className="block text-xs font-extrabold uppercase tracking-[0.12em] text-[#7E6DB0]"
+                    className="block text-xs font-extrabold uppercase tracking-[0.12em] text-[#7b6e91]"
                   >
                     Linked Book
                   </label>
@@ -2996,7 +2750,7 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
                         linkedChapter: '',
                       }))
                     }
-                    className="mt-1.5 h-11 w-full rounded-xl border border-[#DDD5F7] bg-white px-3 text-sm font-bold text-[#4A3B7A] outline-none focus:border-[#4A3B7A]"
+                    className="mt-1.5 h-11 w-full rounded-xl border border-[#ded2ed] bg-white px-3 text-sm font-bold text-[#2a1a4a] outline-none focus:border-[#7c5cd6]"
                   >
                     <option value="">None</option>
                     {BOARD_LINKABLE_BOOKS.map((bookOption) => (
@@ -3010,7 +2764,7 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
                 <div>
                   <label
                     htmlFor="card-chapter-select"
-                    className="block text-xs font-extrabold uppercase tracking-[0.12em] text-[#7E6DB0]"
+                    className="block text-xs font-extrabold uppercase tracking-[0.12em] text-[#7b6e91]"
                   >
                     Linked Chapter
                   </label>
@@ -3021,7 +2775,7 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
                     onChange={(event) =>
                       setForm((prev) => ({ ...prev, linkedChapter: event.target.value }))
                     }
-                    className="mt-1.5 h-11 w-full rounded-xl border border-[#DDD5F7] bg-white px-3 text-sm font-bold text-[#4A3B7A] outline-none focus:border-[#4A3B7A] disabled:cursor-not-allowed disabled:bg-[#F3F0FF] disabled:text-[#8E80BA]"
+                    className="mt-1.5 h-11 w-full rounded-xl border border-[#ded2ed] bg-white px-3 text-sm font-bold text-[#2a1a4a] outline-none focus:border-[#7c5cd6] disabled:cursor-not-allowed disabled:bg-[#f5f2f9] disabled:text-[#9b93a8]"
                   >
                     <option value="">None</option>
                     {selectedBookOption?.chapters.map((chapter) => (
@@ -3034,10 +2788,10 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
               </div>
 
               {selectedBookOption ? (
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#DDD5F7] bg-[#F3F0FF] px-3.5 py-2.5 text-xs">
-                  <span className="font-bold text-[#6B5B9A]">
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#dfd2ef] bg-[#f8f3fd] px-3.5 py-2.5 text-xs">
+                  <span className="font-bold text-[#4e3b73]">
                     Will link to:{' '}
-                    <strong className="font-extrabold text-[#4A3B7A]">
+                    <strong className="font-extrabold text-[#2a1a4a]">
                       {selectedBookOption.label}
                       {form.linkedChapter ? ` → ${form.linkedChapter}` : ''}
                     </strong>
@@ -3051,13 +2805,13 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
                     })}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-[#4A3B7A] px-2.5 py-1 text-[11px] font-extrabold text-white transition hover:bg-[#3A2D63]"
+                    className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-[#7c5cd6] px-2.5 py-1 text-[11px] font-extrabold text-white transition hover:bg-[#6848c2]"
                   >
                     Test Open in Book ↗
                   </a>
                 </div>
               ) : (
-                <p className="text-xs font-semibold text-[#7E6DB0]">
+                <p className="text-xs font-semibold text-[#8f7fa5]">
                   Link a book to enable Open in Book
                 </p>
               )}
@@ -3072,7 +2826,7 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
                 </button>
                 <button
                   type="submit"
-                  className="inline-flex h-10 items-center justify-center rounded-xl bg-[#4A3B7A] px-5 text-sm font-extrabold text-white transition hover:bg-[#3A2D63]"
+                  className="rounded-xl bg-[#7c5cd6] px-5 py-2.5 text-sm font-extrabold text-white transition hover:bg-[#6848c2]"
                 >
                   Save
                 </button>
@@ -3081,26 +2835,6 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
           </div>
         </div>
       )}
-
-      {/* Card Comments Thread Modal (Avatar + Name + Time + Reply + ❤️ React + @mentions) */}
-      <CardCommentsModal
-        card={activeCommentCard}
-        buddies={boardBuddies}
-        onClose={() => setCommentCardId(null)}
-        onAddComment={handleAddCardComment}
-        onToggleHeart={handleToggleCommentHeart}
-      />
-
-      {/* Share with Buddy Modal */}
-      <ShareBuddyModal
-        open={shareBuddyOpen}
-        boardId={board?.id ?? boardId}
-        boardTitle={board?.title ?? 'Idea Board'}
-        buddies={boardBuddies}
-        onClose={() => setShareBuddyOpen(false)}
-        onAddBuddy={handleAddBoardBuddy}
-      />
-
       <WriterUnlockModal
         open={unlockFeature !== null}
         featureName={unlockFeature ?? undefined}

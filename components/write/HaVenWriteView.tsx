@@ -1,6 +1,7 @@
 'use client'
 
 import { KeyboardEvent, PointerEvent, useEffect, useMemo, useRef, useState } from 'react'
+import Link from 'next/link'
 import {
   AlignCenter,
   AlignLeft,
@@ -1163,11 +1164,18 @@ export function HaVenWriteView({ onBackToLibrary, onOpenSettings, onToast }: HaV
               <button
                 type="button"
                 onClick={handleNewJournalEntry}
-                className="mb-3 flex h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-[#4A3B7A] px-3 text-xs font-bold text-[#FFFFFF] transition hover:bg-[#3A2D63]"
+                className="mb-2 flex h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-[#4A3B7A] px-3 text-xs font-bold text-[#FFFFFF] transition hover:bg-[#3A2D63]"
               >
                 <Plus size={14} />
                 New Entry
               </button>
+              <Link
+                href={`/journal/studio?entry=${encodeURIComponent(activeJournal.id)}`}
+                className="mb-3 flex h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-[#C9BFEF] bg-[#E6E0FF] px-3 text-xs font-bold text-[#4A3B7A] transition hover:bg-[#B8A9E6] hover:text-white"
+              >
+                <Sparkles size={14} />
+                Open Journal Studio →
+              </Link>
               <div className="no-scrollbar flex flex-nowrap gap-2.5 overflow-x-auto pb-1 lg:flex-col lg:gap-2 lg:overflow-visible lg:pb-0">
                 {state.journalEntries.map((entry) => {
                   const selected = entry.id === activeJournal.id

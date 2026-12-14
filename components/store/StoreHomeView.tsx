@@ -90,27 +90,27 @@ export function StoreHomeView() {
   const spotsLeft = Math.max(0, FOUNDER_SPOT_LIMIT - founderCount)
 
   return (
-    <div className="min-h-screen bg-[#F3F0FF] text-[#4A3B7A]">
+    <div className="min-h-screen bg-[#FAF6F0] text-[#2C1E16]">
       <StoreNav active="store" currency={currency} onCurrencyChange={handleCurrencyChange} />
 
       <main className="mx-auto max-w-[1380px] px-4 py-7 sm:px-6 lg:px-8">
         {/* Top Banner */}
-        <section className="rounded-2xl border border-[#DDD5F7] bg-[#FFFFFF] p-6 shadow-[0_8px_24px_rgba(74,59,122,0.05)] sm:p-7">
+        <section className="rounded-2xl border border-[#E8DDD1] bg-[#FFFDF9] p-6 shadow-[0_8px_24px_rgba(44,30,22,0.05)] sm:p-7">
           <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E6E0FF] px-3 py-1 text-xs font-bold text-[#4A3B7A]">
-                  <Sparkles size={13} className="text-[#B8A9E6]" />
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F6E9EB] px-3 py-1 text-xs font-bold text-[#2C1E16]">
+                  <Sparkles size={13} className="text-[#C98992]" />
                   {spotsLeft} Founder spots left
                 </span>
-                <span className="rounded-full border border-[#DDD5F7] bg-[#F3F0FF] px-3 py-1 text-xs font-bold text-[#6B5B9A]">
+                <span className="rounded-full border border-[#E8DDD1] bg-[#FAF6F0] px-3 py-1 text-xs font-bold text-[#5A473C]">
                   Zero Subscriptions
                 </span>
               </div>
-              <h1 className="font-serif-brand mt-3 text-[28px] font-bold leading-tight tracking-[-0.02em] text-[#4A3B7A]">
+              <h1 className="font-serif-brand mt-3 text-[28px] font-bold leading-tight tracking-[-0.02em] text-[#2C1E16]">
                 HaVen Store - Writers keep 85%. HaVen keeps 15% for hosting &amp; payments.
               </h1>
-              <p className="mt-2 max-w-2xl text-sm font-medium text-[#6B5B9A]">
+              <p className="mt-2 max-w-2xl text-sm font-medium text-[#6E5A4E]">
                 Discover Zoe S.M Lawrence&apos;s originals and community releases. Free Readers can read samples &amp; buy books; Writer Studio unlocks publishing.
               </p>
             </div>
@@ -118,14 +118,14 @@ export function StoreHomeView() {
             <div className="flex flex-wrap items-center gap-2.5">
               <Link
                 href="/store/dashboard"
-                className="inline-flex h-10 items-center gap-2 rounded-xl border border-[#C9BFEF] bg-[#F3F0FF] px-4 text-xs font-bold text-[#4A3B7A] transition hover:border-[#B8A9E6]"
+                className="inline-flex h-10 items-center gap-2 rounded-xl border border-[#D8C9B8] bg-[#FAF6F0] px-4 text-xs font-bold text-[#2C1E16] transition hover:border-[#C98992]"
               >
                 <BarChart3 size={15} />
                 Writer Dashboard
               </Link>
               <Link
                 href="/store/publish"
-                className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#4A3B7A] px-4 text-xs font-bold text-[#FFFFFF] shadow-sm transition hover:bg-[#3A2D63]"
+                className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#2C1E16] px-4 text-xs font-bold text-[#FFFDF9] shadow-sm transition hover:bg-[#1E140E]"
               >
                 + Publish Your Book
               </Link>
@@ -134,19 +134,19 @@ export function StoreHomeView() {
         </section>
 
         {/* Search + Filters */}
-        <section className="mt-6 space-y-3 rounded-2xl border border-[#DDD5F7] bg-[#FFFFFF] p-5 shadow-sm">
+        <section className="mt-6 space-y-3 rounded-2xl border border-[#E8DDD1] bg-[#FFFDF9] p-5 shadow-sm">
           <div className="flex flex-col gap-3 md:flex-row md:items-center">
             <label className="relative flex-1" aria-label="Search store books">
               <Search
                 size={17}
-                className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#7E6DB0]"
+                className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8C7769]"
               />
               <input
                 type="text"
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
                 placeholder="Search title, author, genre, or tags..."
-                className="h-10 w-full rounded-xl border border-[#C9BFEF] bg-[#F3F0FF] pl-10 pr-4 text-sm font-medium text-[#4A3B7A] outline-none focus:border-[#B8A9E6] focus:bg-[#FFFFFF]"
+                className="h-10 w-full rounded-xl border border-[#D8C9B8] bg-[#FAF6F0] pl-10 pr-4 text-sm font-medium text-[#2C1E16] outline-none focus:border-[#C98992] focus:bg-[#FFFDF9]"
               />
             </label>
 
