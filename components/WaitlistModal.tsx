@@ -45,46 +45,46 @@ export function WaitlistModal({
     <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="waitlist-modal-title">
       <div className="modal-card !w-[min(100%,460px)]">
         <div className="flex items-center justify-between">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#ede6f7] px-3 py-1 text-[11px] font-extrabold text-[#6848c2]">
-            <Sparkles size={13} />
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F6E9EB] px-3 py-1 text-[11px] font-bold text-[#2C1E16]">
+            <Sparkles size={13} className="text-[#C98992]" />
             PayFast &amp; Stripe Launch
           </span>
           <button
             type="button"
             onClick={handleClose}
-            className="rounded-lg p-2 text-[#8f7fa5] hover:bg-[#f3edfb]"
+            className="rounded-lg p-2 text-[#8C7769] hover:bg-[#F4ECE2] hover:text-[#2C1E16]"
             aria-label="Close"
           >
             <X size={18} />
           </button>
         </div>
 
-        <h2 id="waitlist-modal-title" className="mt-3 text-xl font-extrabold text-[#2a1a4a]">
+        <h2 id="waitlist-modal-title" className="font-serif-brand mt-3 text-[20px] font-bold text-[#2C1E16]">
           Payments open soon — Join Waitlist
         </h2>
-        <p className="mt-1.5 text-sm font-semibold text-[#6b5f7e]">
-          Selected: <strong className="font-extrabold text-[#5b3bb3]">{planLabel}</strong>. Leave your email and we will notify you the moment PayFast / Stripe checkout opens so you can lock in your one-time spot.
+        <p className="mt-1.5 text-sm font-medium text-[#6E5A4E]">
+          Selected: <strong className="font-bold text-[#2C1E16]">{planLabel}</strong>. Leave your email and we will notify you the moment PayFast / Stripe checkout opens so you can lock in your one-time spot.
         </p>
 
         {submitted ? (
-          <div className="mt-5 rounded-2xl border border-[#C4B5FD] bg-[#EDE9FE]/60 p-5 text-center">
-            <span className="mx-auto grid h-11 w-11 place-items-center rounded-full bg-[#8B5CF6] text-white shadow-sm">
+          <div className="mt-5 rounded-2xl border border-[#E8DDD1] bg-[#FAF6F0] p-5 text-center">
+            <span className="mx-auto grid h-11 w-11 place-items-center rounded-full bg-[#2C1E16] text-[#FFFDF9] shadow-sm">
               <Check size={20} />
             </span>
-            <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1 text-[11px] font-extrabold text-[#4C1D95] shadow-sm ring-1 ring-[#C4B5FD]">
-              <Award size={14} className="text-[#8B5CF6]" />
+            <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[#F6E9EB] px-3.5 py-1 text-[11px] font-bold text-[#2C1E16]">
+              <Award size={14} className="text-[#C98992]" />
               Founders Waitlist Confirmed
             </p>
-            <p className="mt-2.5 text-lg font-extrabold text-[#2a1a4a]">
+            <p className="font-serif-brand mt-2.5 text-[20px] font-bold text-[#2C1E16]">
               You&apos;re Founding Writer #{founderNumber ?? 1}
             </p>
-            <p className="mt-1 text-xs font-semibold text-[#5a5566]">
+            <p className="mt-1 text-xs font-medium text-[#6E5A4E]">
               Saved <strong>{email.trim().toLowerCase()}</strong> as Founding Writer #{founderNumber ?? 1} — we&apos;ll email you as soon as payments open.
             </p>
             <button
               type="button"
               onClick={handleClose}
-              className="mt-4 w-full rounded-xl bg-[#7c5cd6] px-4 py-2.5 text-xs font-extrabold text-white hover:bg-[#6848c2]"
+              className="mt-4 h-10 w-full rounded-xl bg-[#2C1E16] px-4 text-xs font-bold text-[#FFFDF9] hover:bg-[#1E140E]"
             >
               Done
             </button>
@@ -94,7 +94,7 @@ export function WaitlistModal({
             <label className="relative block">
               <Mail
                 size={16}
-                className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8f7fa5]"
+                className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8C7769]"
               />
               <input
                 type="email"
@@ -102,18 +102,18 @@ export function WaitlistModal({
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
                 placeholder="you@example.com"
-                className="h-11 w-full rounded-xl border border-[#ded2ed] bg-white pl-10 pr-3.5 text-sm font-semibold text-[#2a1a4a] outline-none focus:border-[#7c5cd6] focus:ring-4 focus:ring-[#c9a7eb]/25"
+                className="h-10 w-full rounded-xl border border-[#D8C9B8] bg-[#FAF6F0] pl-10 pr-3.5 text-sm font-medium text-[#2C1E16] outline-none focus:border-[#C98992] focus:bg-[#FFFDF9]"
               />
             </label>
 
             <button
               type="submit"
-              className="w-full rounded-xl bg-[#7c5cd6] px-4 py-3 text-sm font-extrabold text-white shadow-[0_8px_20px_rgba(124,92,214,0.22)] transition hover:bg-[#6848c2]"
+              className="h-10 w-full rounded-xl bg-[#2C1E16] px-4 text-sm font-bold text-[#FFFDF9] transition hover:bg-[#1E140E]"
             >
               Join Waitlist
             </button>
 
-            <p className="text-center text-[11px] font-bold text-[#8f7fa5]">
+            <p className="text-center text-[11px] font-semibold text-[#8C7769]">
               Pay once. Yours forever. No subscription. No monthly fees.
             </p>
           </form>

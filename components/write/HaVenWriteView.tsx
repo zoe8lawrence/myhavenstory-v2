@@ -42,6 +42,7 @@ import {
 import { StylusPanel } from '@/components/write/StylusPanel'
 import { StylusNotesWorkspace } from '@/components/write/StylusNotesWorkspace'
 import { WriterUnlockModal } from '@/components/WriterUnlockModal'
+import { SiteNav } from '@/components/SiteNav'
 import { getWriterEntitlement } from '@/lib/pricing'
 import {
   countLineSyllables,
@@ -768,108 +769,108 @@ export function HaVenWriteView({ onBackToLibrary, onOpenSettings, onToast }: HaV
   const listProgressPercent = listTotalCount ? Math.round((listDoneCount / listTotalCount) * 100) : 0
 
   const renderWeatherIcon = (weather: JournalWeather) => {
-    if (weather === 'Rainy') return <CloudRain size={16} className="text-[#7c5cd6]" />
-    if (weather === 'Cloudy') return <Cloud size={16} className="text-[#7c5cd6]" />
-    if (weather === 'Starry') return <Moon size={16} className="text-[#7c5cd6]" />
-    return <Sun size={16} className="text-[#7c5cd6]" />
+    if (weather === 'Rainy') return <CloudRain size={16} className="text-[#C98992]" />
+    if (weather === 'Cloudy') return <Cloud size={16} className="text-[#C98992]" />
+    if (weather === 'Starry') return <Moon size={16} className="text-[#C98992]" />
+    return <Sun size={16} className="text-[#C98992]" />
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-white text-[#2a1a4a]">
-      {/* TOP BAR — always says "HaVen Write" with 5 tabs */}
-      {/* TOP BAR (hidden in Stylus Focus Mode) */}
+    <div className="flex min-h-screen flex-col bg-[#FAF6F0] text-[#2C1E16]">
+      {/* Brand Top Nav + 5 Write Mode Tabs (hidden in Stylus Focus Mode) */}
       {!stylusFocusMode && (
-      <header className="sticky top-0 z-30 border-b border-[#e8dff4] bg-white/95 px-4 py-3 backdrop-blur-md sm:px-6">
-        {!isWriter && (
-          <div className="mx-auto mb-3 flex max-w-[1600px] flex-wrap items-center justify-between gap-2 rounded-xl border border-[#dbc7f2] bg-[#f4ecfd] px-4 py-2 text-xs font-extrabold text-[#4e2fa1]">
-            <span className="flex items-center gap-2">
-              <Lock size={14} className="shrink-0 text-[#7c5cd6]" />
-              HaVen Write (Stylus Notes, Novels, Poetry, Lists, Journal + Dictionary, Transcribe &amp; TTS) is locked in Free Reader mode.
-            </span>
-            <button
-              type="button"
-              onClick={() => setUnlockFeature('HaVen Write Studio')}
-              className="rounded-lg bg-[#7c5cd6] px-3 py-1.5 text-xs font-extrabold text-white transition hover:bg-[#6848c2]"
-            >
-              Unlock Writer Studio — $39 Founder
-            </button>
-          </div>
-        )}
-        <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-2.5 lg:flex-nowrap lg:gap-3">
-          <div className="order-1 flex shrink-0 items-center gap-2.5 sm:gap-3">
-            <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#f2e8fc] text-[#7c5cd6]">
-              <Feather size={20} strokeWidth={2} />
-            </span>
-            <span className="text-lg font-extrabold tracking-[-0.03em] text-[#2a1a4a] sm:text-xl">HaVen Write</span>
-          </div>
-
-          <nav
-            className="no-scrollbar order-3 flex w-full flex-nowrap items-center gap-1 overflow-x-auto pb-0.5 lg:order-2 lg:w-auto lg:overflow-visible lg:pb-0"
-            aria-label="HaVen Write modes"
-          >
-            {WRITE_TABS.map(({ id, label, icon: Icon }) => {
-              const active = state.activeTab === id
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => {
-                    updateState((prev) => ({ ...prev, activeTab: id }), false)
-                    if (id === 'stylus' && defaultStylusFocus && state.stylusNotes.length > 0) {
-                      setStylusFocusMode(true)
-                    } else if (id !== 'stylus') {
-                      setStylusFocusMode(false)
-                    }
-                  }}
-                  className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-extrabold transition sm:text-sm ${
-                    active
-                      ? 'bg-[#c9a7eb] text-[#2a1a4a] shadow-[0_4px_12px_rgba(124,92,214,0.18)]'
-                      : 'text-[#5a5566] hover:bg-[#f4eefb] hover:text-[#2a1a4a]'
-                  }`}
-                >
-                  <Icon size={15} />
-                  {label}
-                </button>
-              )
-            })}
-          </nav>
-
-          <div className="order-2 flex shrink-0 items-center gap-2 lg:order-3">
-            {onBackToLibrary && (
-              <button
-                type="button"
-                onClick={onBackToLibrary}
-                className="inline-flex items-center gap-1 rounded-xl border border-[#dfd2ef] bg-white px-3 py-1.5 text-xs font-extrabold text-[#6848c2] transition hover:bg-[#f6effd]"
-              >
-                <ArrowLeft size={14} />
-                Library
-              </button>
-            )}
-            {onOpenSettings && (
-              <>
+      <>
+        <SiteNav
+          active="write"
+          maxWidthClass="max-w-[1600px]"
+          rightSlot={
+            onOpenSettings ? (
+              <div className="flex items-center gap-1.5">
                 <button
                   type="button"
                   onClick={onOpenSettings}
                   aria-label="Settings"
                   title="Settings & Storage"
-                  className="grid h-9 w-9 place-items-center rounded-xl text-[#5a5566] transition hover:bg-[#f4eefb] hover:text-[#6848c2]"
+                  className="grid h-10 w-10 place-items-center rounded-xl text-[#6E5A4E] transition hover:bg-[#F4ECE2] hover:text-[#2C1E16]"
                 >
-                  <Settings size={18} />
+                  <Settings size={17} />
                 </button>
                 <button
                   type="button"
                   onClick={onOpenSettings}
                   aria-label="Profile"
                   title="Profile"
-                  className="grid h-9 w-9 place-items-center rounded-full bg-[#c9a7eb] text-[#2a1a4a] transition hover:scale-105"
+                  className="grid h-10 w-10 place-items-center rounded-full bg-[#F6E9EB] text-[#2C1E16] transition hover:bg-[#EFE5DA]"
                 >
                   <UserRound size={17} />
                 </button>
-              </>
+              </div>
+            ) : undefined
+          }
+        />
+
+        <div className="border-b border-[#E8DDD1] bg-[#FFFDF9]/95 px-4 py-2.5 sm:px-6 lg:px-8">
+          {!isWriter && (
+            <div className="mx-auto mb-2.5 flex max-w-[1600px] flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#E8DDD1] bg-[#FAF6F0] px-4 py-2.5 text-xs font-semibold text-[#5A473C]">
+              <span className="flex items-center gap-2">
+                <Lock size={14} className="shrink-0 text-[#C98992]" />
+                HaVen Write (Stylus Notes, Novels, Poetry, Lists, Journal + Dictionary, Transcribe &amp; TTS) is locked in Free Reader mode.
+              </span>
+              <button
+                type="button"
+                onClick={() => setUnlockFeature('HaVen Write Studio')}
+                className="inline-flex h-10 items-center justify-center rounded-xl bg-[#2C1E16] px-4 text-xs font-bold text-[#FFFDF9] transition hover:bg-[#1E140E]"
+              >
+                Unlock Writer Studio — $39 Founder
+              </button>
+            </div>
+          )}
+
+          <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-3">
+            <nav
+              className="no-scrollbar flex w-full flex-nowrap items-center gap-1.5 overflow-x-auto pb-0.5 lg:w-auto lg:overflow-visible lg:pb-0"
+              aria-label="HaVen Write modes"
+            >
+              {WRITE_TABS.map(({ id, label, icon: Icon }) => {
+                const active = state.activeTab === id
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => {
+                      updateState((prev) => ({ ...prev, activeTab: id }), false)
+                      if (id === 'stylus' && defaultStylusFocus && state.stylusNotes.length > 0) {
+                        setStylusFocusMode(true)
+                      } else if (id !== 'stylus') {
+                        setStylusFocusMode(false)
+                      }
+                    }}
+                    className={`inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border px-3.5 text-xs font-bold transition ${
+                      active
+                        ? 'border-[#C98992] bg-[#F6E9EB] text-[#2C1E16]'
+                        : 'border-transparent bg-transparent text-[#6E5A4E] hover:bg-[#F4ECE2] hover:text-[#2C1E16]'
+                    }`}
+                  >
+                    <Icon size={15} className={active ? 'text-[#C98992]' : 'text-[#8C7769]'} />
+                    {label}
+                  </button>
+                )
+              })}
+            </nav>
+
+            {onBackToLibrary && (
+              <button
+                type="button"
+                onClick={onBackToLibrary}
+                className="hidden h-10 shrink-0 items-center gap-1.5 rounded-xl border border-[#D8C9B8] bg-[#FFFDF9] px-3.5 text-xs font-bold text-[#2C1E16] transition hover:border-[#C98992] hover:bg-[#F6E9EB]/50 lg:inline-flex"
+              >
+                <ArrowLeft size={14} />
+                Library
+              </button>
             )}
           </div>
         </div>
-      </header>
+      </>
       )}
 
       {/* 3-COLUMN WORKSPACE (or Dedicated Stylus Notes Workspace) */}
@@ -910,7 +911,7 @@ export function HaVenWriteView({ onBackToLibrary, onOpenSettings, onToast }: HaV
       ) : (
       <div className="mx-auto grid w-full max-w-[1600px] flex-1 gap-5 px-4 py-5 sm:px-6 lg:grid-cols-[245px_minmax(0,1fr)_315px] xl:grid-cols-[260px_minmax(0,1fr)_340px]">
         {/* LEFT COLUMN */}
-        <aside className="flex min-w-0 flex-col rounded-2xl border border-[#e6dcf2] bg-white p-4 shadow-[0_6px_22px_rgba(124,92,214,0.06)]">
+        <aside className="flex min-w-0 flex-col rounded-2xl border border-[#E8DDD1] bg-[#FFFDF9] p-5 shadow-[0_6px_20px_rgba(44,30,22,0.05)]">
           {/* TAB 1: NOVELS LEFT */}
           {state.activeTab === 'novels' && (
             <>
@@ -1146,15 +1147,15 @@ export function HaVenWriteView({ onBackToLibrary, onOpenSettings, onToast }: HaV
           {state.activeTab === 'journal' && (
             <>
               <div className="mb-3 flex items-center justify-between">
-                <h2 className="flex items-center gap-1.5 text-base font-extrabold text-[#2a1a4a]">
-                  <Calendar size={16} className="text-[#7c5cd6]" />
+                <h2 className="flex items-center gap-1.5 text-[16px] font-bold text-[#2C1E16]">
+                  <Calendar size={16} className="text-[#C98992]" />
                   Journal entries
                 </h2>
                 <button
                   type="button"
                   onClick={handleNewJournalEntry}
                   aria-label="New journal entry"
-                  className="grid h-7 w-7 place-items-center rounded-lg bg-[#f2e8fc] text-[#6848c2] hover:bg-[#c9a7eb]"
+                  className="grid h-8 w-8 place-items-center rounded-lg bg-[#F4ECE2] text-[#2C1E16] transition hover:bg-[#F6E9EB]"
                 >
                   <Plus size={15} />
                 </button>
@@ -1162,7 +1163,7 @@ export function HaVenWriteView({ onBackToLibrary, onOpenSettings, onToast }: HaV
               <button
                 type="button"
                 onClick={handleNewJournalEntry}
-                className="mb-3 flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#c9a7eb] px-3 py-2 text-xs font-extrabold text-[#2a1a4a] transition hover:bg-[#b891e2]"
+                className="mb-3 flex h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-[#2C1E16] px-3 text-xs font-bold text-[#FFFDF9] transition hover:bg-[#1E140E]"
               >
                 <Plus size={14} />
                 New Entry
@@ -1175,16 +1176,16 @@ export function HaVenWriteView({ onBackToLibrary, onOpenSettings, onToast }: HaV
                       key={entry.id}
                       type="button"
                       onClick={() => updateState((prev) => ({ ...prev, selectedJournalId: entry.id }), false)}
-                      className={`flex w-[215px] shrink-0 items-start gap-2.5 rounded-xl border px-3 py-2.5 text-left transition lg:w-full ${
+                      className={`flex w-[215px] shrink-0 items-start gap-2.5 rounded-2xl border px-3.5 py-3 text-left transition lg:w-full ${
                         selected
-                          ? 'border-l-4 border-[#c9a7eb] border-l-[#7c5cd6] bg-[#f1e8fb] text-[#2a1a4a]'
-                          : 'border-[#eee5f7] bg-white text-[#2a1a4a] hover:bg-[#faf7fe]'
+                          ? 'border-[#E8DDD1] border-l-4 border-l-[#C98992] bg-[#F6E9EB]/55 text-[#2C1E16]'
+                          : 'border-[#E8DDD1] bg-[#FAF6F0]/60 text-[#2C1E16] hover:bg-[#F4ECE2]/60'
                       }`}
                     >
                       <span className="mt-0.5 shrink-0">{renderWeatherIcon(entry.weather)}</span>
                       <div className="min-w-0 flex-1">
-                        <p className="text-xs font-extrabold">{entry.shortDate}</p>
-                        <p className="truncate text-xs font-semibold text-[#5a5566]">{entry.title}</p>
+                        <p className="text-xs font-bold text-[#2C1E16]">{entry.shortDate}</p>
+                        <p className="truncate text-xs font-medium text-[#6E5A4E]">{entry.title}</p>
                       </div>
                     </button>
                   )
@@ -1195,7 +1196,7 @@ export function HaVenWriteView({ onBackToLibrary, onOpenSettings, onToast }: HaV
         </aside>
 
         {/* MIDDLE COLUMN — MAIN WRITING AREA */}
-        <main className="flex min-w-0 flex-col rounded-2xl border border-[#e6dcf2] bg-white p-5 shadow-[0_6px_22px_rgba(124,92,214,0.06)] sm:p-6">
+        <main className="flex min-w-0 flex-col rounded-2xl border border-[#E8DDD1] bg-[#FFFDF9] p-6 shadow-[0_6px_20px_rgba(44,30,22,0.05)]">
           {/* TAB 1: NOVELS MIDDLE */}
           {state.activeTab === 'novels' && (
             <div className="flex flex-1 flex-col">
@@ -1767,17 +1768,17 @@ export function HaVenWriteView({ onBackToLibrary, onOpenSettings, onToast }: HaV
                 </div>
               ) : (
                 <>
-                  <p className="text-xs font-bold text-[#8f7fa5]">Date</p>
+                  <p className="text-xs font-semibold text-[#8C7769]">Date</p>
                   <input
                     value={activeJournal.fullDate}
                     onChange={(event) => updateJournal((entry) => ({ ...entry, fullDate: event.target.value }))}
                     aria-label="Journal date"
-                    className="mt-0.5 w-full min-w-0 bg-transparent text-2xl font-extrabold tracking-[-0.03em] text-[#2a1a4a] outline-none sm:text-3xl"
+                    className="font-serif-brand mt-0.5 w-full min-w-0 bg-transparent text-[24px] font-bold tracking-[-0.02em] text-[#2C1E16] outline-none"
                   />
 
                   {/* Mood */}
                   <div className="mt-4">
-                    <p className="text-xs font-bold text-[#8f7fa5]">Mood</p>
+                    <p className="text-xs font-semibold text-[#8C7769]">Mood</p>
                     <div className="no-scrollbar mt-2 flex flex-nowrap gap-2 overflow-x-auto pb-0.5 sm:flex-wrap sm:overflow-visible sm:pb-0">
                       {JOURNAL_MOODS.map(({ mood, icon: Icon }) => {
                         const selected = activeJournal.mood === mood
@@ -1786,10 +1787,10 @@ export function HaVenWriteView({ onBackToLibrary, onOpenSettings, onToast }: HaV
                             key={mood}
                             type="button"
                             onClick={() => updateJournal((entry) => ({ ...entry, mood }))}
-                            className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border px-3 py-1.5 text-xs font-extrabold transition ${
+                            className={`inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border px-3.5 text-xs font-bold transition ${
                               selected
-                                ? 'border-[#7c5cd6] bg-[#c9a7eb] text-[#2a1a4a]'
-                                : 'border-[#e4dced] bg-[#faf7fe] text-[#5a5566] hover:bg-[#f2e8fc]'
+                                ? 'border-[#C98992] bg-[#F6E9EB] text-[#2C1E16]'
+                                : 'border-[#E8DDD1] bg-[#FAF6F0] text-[#6E5A4E] hover:border-[#C98992]'
                             }`}
                           >
                             <Icon size={14} />
@@ -1802,24 +1803,24 @@ export function HaVenWriteView({ onBackToLibrary, onOpenSettings, onToast }: HaV
 
                   {/* Title */}
                   <div className="mt-4">
-                    <p className="text-xs font-bold text-[#8f7fa5]">Title</p>
+                    <p className="text-xs font-semibold text-[#8C7769]">Title</p>
                     <input
                       value={activeJournal.title}
                       onChange={(event) => updateJournal((entry) => ({ ...entry, title: event.target.value }))}
                       aria-label="Journal title"
-                      className="mt-1 w-full bg-transparent text-lg font-extrabold text-[#2a1a4a] outline-none"
+                      className="mt-1 w-full bg-transparent text-[18px] font-bold text-[#2C1E16] outline-none"
                     />
                   </div>
 
                   {/* Entry */}
                   <div className="mt-3 flex flex-1 flex-col">
-                    <p className="text-xs font-bold text-[#8f7fa5]">Entry</p>
+                    <p className="text-xs font-semibold text-[#8C7769]">Entry</p>
                     <textarea
                       value={activeJournal.content}
                       onChange={(event) => updateJournal((entry) => ({ ...entry, content: event.target.value }))}
                       placeholder="Write freely about your day..."
                       style={{ fontSize: `${state.fontSize}px` }}
-                      className="mt-1.5 min-h-[190px] w-full flex-1 resize-none rounded-2xl border border-[#eee5f7] bg-[#fcfaff] p-3.5 font-semibold leading-relaxed text-[#2a1a4a] outline-none focus:border-[#c9a7eb]"
+                      className="mt-1.5 min-h-[190px] w-full flex-1 resize-none rounded-2xl border border-[#E8DDD1] bg-[#FAF6F0] p-4 font-medium leading-relaxed text-[#2C1E16] outline-none focus:border-[#C98992]"
                     />
                   </div>
 
@@ -1831,11 +1832,11 @@ export function HaVenWriteView({ onBackToLibrary, onOpenSettings, onToast }: HaV
                         const nextIdx = (JOURNAL_PROMPTS.indexOf(activeJournal.prompt) + 1) % JOURNAL_PROMPTS.length
                         updateJournal((entry) => ({ ...entry, prompt: JOURNAL_PROMPTS[nextIdx] }))
                       }}
-                      className="rounded-xl border border-[#e6dcf2] bg-[#faf7fe] p-3 text-left transition hover:border-[#c9a7eb]"
+                      className="rounded-2xl border border-[#E8DDD1] bg-[#FAF6F0] p-4 text-left transition hover:border-[#C98992]"
                       title="Click for another prompt"
                     >
-                      <p className="text-[11px] font-bold text-[#8f7fa5]">Prompt</p>
-                      <p className="mt-0.5 text-sm font-extrabold text-[#2a1a4a]">{activeJournal.prompt}</p>
+                      <p className="text-[11px] font-semibold text-[#8C7769]">Prompt</p>
+                      <p className="mt-0.5 text-sm font-bold text-[#2C1E16]">{activeJournal.prompt}</p>
                     </button>
                     <button
                       type="button"
@@ -1843,11 +1844,11 @@ export function HaVenWriteView({ onBackToLibrary, onOpenSettings, onToast }: HaV
                         const nextIdx = (WEATHER_ORDER.indexOf(activeJournal.weather) + 1) % WEATHER_ORDER.length
                         updateJournal((entry) => ({ ...entry, weather: WEATHER_ORDER[nextIdx] }))
                       }}
-                      className="rounded-xl border border-[#e6dcf2] bg-[#faf7fe] p-3 text-left transition hover:border-[#c9a7eb]"
+                      className="rounded-2xl border border-[#E8DDD1] bg-[#FAF6F0] p-4 text-left transition hover:border-[#C98992]"
                       title="Click to change weather"
                     >
-                      <p className="text-[11px] font-bold text-[#8f7fa5]">Weather</p>
-                      <p className="mt-0.5 flex items-center gap-1.5 text-sm font-extrabold text-[#2a1a4a]">
+                      <p className="text-[11px] font-semibold text-[#8C7769]">Weather</p>
+                      <p className="mt-0.5 flex items-center gap-1.5 text-sm font-bold text-[#2C1E16]">
                         {renderWeatherIcon(activeJournal.weather)}
                         {activeJournal.weather}
                       </p>
@@ -1966,20 +1967,20 @@ export function HaVenWriteView({ onBackToLibrary, onOpenSettings, onToast }: HaV
 
       {/* BOTTOM BAR (hidden in Stylus Focus Mode) */}
       {!stylusFocusMode && (
-      <footer className="sticky bottom-0 z-20 border-t border-[#e8dff4] bg-white/95 px-4 py-3 backdrop-blur-md sm:px-6">
+      <footer className="sticky bottom-0 z-20 border-t border-[#E8DDD1] bg-[#FAF6F0]/95 px-4 py-3 backdrop-blur-md sm:px-6">
         <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2 text-xs font-extrabold text-[#2a1a4a] sm:text-sm">
-            <span className="h-2.5 w-2.5 rounded-full bg-[#22c55e]" aria-hidden="true" />
+          <div className="flex items-center gap-2 text-xs font-bold text-[#2C1E16]">
+            <span className="h-2.5 w-2.5 rounded-full bg-[#C98992]" aria-hidden="true" />
             <span>Auto-save On</span>
-            <span className="text-[#b4a6c7]">•</span>
-            <span className="font-bold text-[#5a5566]">Last saved {state.lastSavedLabel}</span>
+            <span className="text-[#D8C9B8]">•</span>
+            <span className="font-semibold text-[#6E5A4E]">Last saved {state.lastSavedLabel}</span>
           </div>
 
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={handleExport}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#dcd0ec] bg-white px-4 py-2 text-xs font-extrabold text-[#2a1a4a] transition hover:bg-[#f6effd]"
+              className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[#D8C9B8] bg-[#FFFDF9] px-4 text-xs font-bold text-[#2C1E16] transition hover:border-[#C98992] hover:bg-[#F6E9EB]/50"
             >
               <Download size={14} />
               Export
@@ -1987,7 +1988,7 @@ export function HaVenWriteView({ onBackToLibrary, onOpenSettings, onToast }: HaV
             <button
               type="button"
               onClick={handleShare}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#c9a7eb] px-4 py-2 text-xs font-extrabold text-[#2a1a4a] transition hover:bg-[#b891e2]"
+              className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[#C98992] bg-[#F6E9EB] px-4 text-xs font-bold text-[#2C1E16] transition hover:bg-[#EFE0E3]"
             >
               <Share2 size={14} />
               Share
@@ -2000,7 +2001,7 @@ export function HaVenWriteView({ onBackToLibrary, onOpenSettings, onToast }: HaV
                   updateState((prev) => ({ ...prev, journalLocked: nextLocked }), false)
                   notify(nextLocked ? 'Journal privately locked' : 'Journal unlocked')
                 }}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#4b2d83] px-4 py-2 text-xs font-extrabold text-white transition hover:bg-[#3a2069]"
+                className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#2C1E16] px-4 text-xs font-bold text-[#FFFDF9] transition hover:bg-[#1E140E]"
               >
                 {state.journalLocked ? <Unlock size={14} /> : <Lock size={14} />}
                 Private Lock

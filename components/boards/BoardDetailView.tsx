@@ -1258,7 +1258,7 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
           : ''
 
   return (
-    <div className="min-h-screen bg-[#fdfbff] text-[#2a1a4a]">
+    <div className="min-h-screen bg-[#FAF6F0] text-[#2C1E16]">
       <BoardsNav />
 
       {/* Hidden File Input for Image Cards */}
@@ -1274,29 +1274,29 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <Link
             href="/boards"
-            className="inline-flex items-center gap-2 rounded-xl border border-[#e4dced] bg-white px-3.5 py-2 text-xs font-extrabold text-[#5b3bb3] transition hover:border-[#c9a7eb] hover:bg-[#f8f3fd]"
+            className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-[#D8C9B8] bg-[#FFFDF9] px-4 text-xs font-bold text-[#2C1E16] transition hover:border-[#C98992] hover:bg-[#F6E9EB]/60"
           >
             Back to Boards ←
           </Link>
 
           {notice && (
-            <span className="rounded-full bg-[#2a1a4a] px-3.5 py-1.5 text-xs font-extrabold text-white shadow-sm">
+            <span className="rounded-full bg-[#2C1E16] px-3.5 py-1.5 text-xs font-bold text-[#FFFDF9] shadow-sm">
               {notice}
             </span>
           )}
         </div>
 
         {!ready ? (
-          <div className="h-48 animate-pulse rounded-2xl border border-[#e7def3] bg-white/80" />
+          <div className="h-48 animate-pulse rounded-2xl border border-[#E8DDD1] bg-[#FFFDF9]/80" />
         ) : !board ? (
-          <div className="rounded-2xl border border-dashed border-[#c9a7eb] bg-[#f8f3fd] p-12 text-center">
-            <h1 className="text-xl font-extrabold text-[#2a1a4a]">Board not found</h1>
-            <p className="mt-2 text-sm font-semibold text-[#7b6e91]">
+          <div className="rounded-2xl border border-dashed border-[#D8C9B8] bg-[#FFFDF9] p-12 text-center">
+            <h1 className="font-serif-brand text-[28px] font-bold text-[#2C1E16]">Board not found</h1>
+            <p className="mt-2 text-sm font-medium text-[#6E5A4E]">
               This board may have been removed or the link is incorrect.
             </p>
             <Link
               href="/boards"
-              className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[#7c5cd6] px-4 py-2.5 text-sm font-extrabold text-white"
+              className="mt-5 inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-[#2C1E16] px-4 text-sm font-bold text-[#FFFDF9]"
             >
               Back to Boards
             </Link>
@@ -1304,21 +1304,21 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
         ) : (
           <>
             {/* Board Header */}
-            <section className="rounded-2xl border border-[#e4dced] bg-white shadow-[0_8px_24px_rgba(42,26,74,0.05)]">
+            <section className="rounded-2xl border border-[#E8DDD1] bg-[#FFFDF9] shadow-[0_8px_24px_rgba(44,30,22,0.05)]">
               <div
-                className="h-3 w-full rounded-t-2xl"
-                style={{ background: getBoardCoverGradient(board.coverColor) }}
+                className="h-2 w-full rounded-t-2xl"
+                style={{ background: 'linear-gradient(90deg, #EFE5DA 0%, #C98992 100%)' }}
               />
-              <div className="flex flex-col justify-between gap-4 p-5 sm:p-6 lg:flex-row lg:items-center">
+              <div className="flex flex-col justify-between gap-4 p-6 lg:flex-row lg:items-center">
                 <div>
                   <p className="eyebrow">
                     Idea Board · {board.cards.length} {board.cards.length === 1 ? 'card' : 'cards'} •{' '}
                     {board.links.length} {board.links.length === 1 ? 'link' : 'links'}
                   </p>
-                  <h1 className="mt-1 text-2xl font-extrabold tracking-[-0.03em] text-[#2a1a4a] sm:text-3xl">
+                  <h1 className="font-serif-brand mt-1 text-[28px] font-bold leading-tight tracking-[-0.02em] text-[#2C1E16]">
                     {board.title}
                   </h1>
-                  <p className="mt-1.5 max-w-2xl text-sm font-semibold text-[#6b5f7e]">
+                  <p className="mt-1.5 max-w-2xl text-sm font-medium text-[#6E5A4E]">
                     {board.description}
                   </p>
                 </div>
@@ -1338,10 +1338,10 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
                         return next
                       })
                     }}
-                    className={`hidden items-center gap-1.5 rounded-xl border px-3.5 py-2.5 text-xs font-extrabold transition md:inline-flex ${
+                    className={`hidden h-10 items-center justify-center gap-1.5 rounded-xl border px-3.5 text-xs font-bold transition md:inline-flex ${
                       linkMode
-                        ? 'border-[#7c5cd6] bg-[#7c5cd6] text-white shadow-[0_6px_16px_rgba(124,92,214,0.28)]'
-                        : 'border-[#dfd2ef] bg-white text-[#5b3bb3] hover:border-[#c9a7eb] hover:bg-[#f8f3fd]'
+                        ? 'border-[#2C1E16] bg-[#2C1E16] text-[#FFFDF9]'
+                        : 'border-[#D8C9B8] bg-[#FFFDF9] text-[#2C1E16] hover:border-[#C98992] hover:bg-[#F6E9EB]/50'
                     }`}
                     aria-pressed={linkMode}
                   >
@@ -1353,7 +1353,7 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
                     type="button"
                     onClick={handleClearLinks}
                     disabled={board.links.length === 0}
-                    className="hidden items-center gap-1.5 rounded-xl border border-[#e4dced] bg-white px-3.5 py-2.5 text-xs font-extrabold text-[#7b6e91] transition hover:border-[#f4ccd2] hover:bg-[#fff8f8] hover:text-[#b32e41] disabled:cursor-not-allowed disabled:opacity-45 md:inline-flex"
+                    className="hidden h-10 items-center justify-center gap-1.5 rounded-xl border border-[#E8DDD1] bg-[#FFFDF9] px-3.5 text-xs font-bold text-[#6E5A4E] transition hover:border-[#C98992] hover:bg-[#F6E9EB]/50 hover:text-[#2C1E16] disabled:cursor-not-allowed disabled:opacity-45 md:inline-flex"
                   >
                     <Unlink size={14} />
                     Clear Links
@@ -1368,7 +1368,7 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
                         if (!requireWriter('Export PNG / PDF')) return
                         setExportOpen((prev) => !prev)
                       }}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-[#dfd2ef] bg-white px-3.5 py-2.5 text-xs font-extrabold text-[#5b3bb3] transition hover:border-[#c9a7eb] hover:bg-[#f8f3fd] disabled:opacity-60"
+                      className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-[#D8C9B8] bg-[#FFFDF9] px-3.5 text-xs font-bold text-[#2C1E16] transition hover:border-[#C98992] hover:bg-[#F6E9EB]/50 disabled:opacity-60"
                       aria-expanded={exportOpen}
                       aria-haspopup="menu"
                     >
@@ -1386,24 +1386,24 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
                     {exportOpen && (
                       <div
                         role="menu"
-                        className="absolute left-0 z-50 mt-2 w-48 rounded-xl border border-[#e4dced] bg-white p-1.5 shadow-[0_14px_34px_rgba(42,26,74,0.16)] sm:left-auto sm:right-0"
+                        className="absolute left-0 z-50 mt-2 w-48 rounded-2xl border border-[#E8DDD1] bg-[#FFFDF9] p-1.5 shadow-[0_14px_34px_rgba(44,30,22,0.14)] sm:left-auto sm:right-0"
                       >
                         <button
                           type="button"
                           role="menuitem"
                           onClick={() => handleExport('png')}
-                          className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-extrabold text-[#2a1a4a] transition hover:bg-[#f1e9fb] hover:text-[#5b3bb3]"
+                          className="flex h-10 w-full items-center gap-2 rounded-xl px-3 text-left text-xs font-bold text-[#2C1E16] transition hover:bg-[#F6E9EB]"
                         >
-                          <Download size={14} className="text-[#7c5cd6]" />
+                          <Download size={14} className="text-[#C98992]" />
                           Export as PNG
                         </button>
                         <button
                           type="button"
                           role="menuitem"
                           onClick={() => handleExport('pdf')}
-                          className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-extrabold text-[#2a1a4a] transition hover:bg-[#f1e9fb] hover:text-[#5b3bb3]"
+                          className="flex h-10 w-full items-center gap-2 rounded-xl px-3 text-left text-xs font-bold text-[#2C1E16] transition hover:bg-[#F6E9EB]"
                         >
-                          <Download size={14} className="text-[#7c5cd6]" />
+                          <Download size={14} className="text-[#C98992]" />
                           Export as PDF
                         </button>
                       </div>
@@ -1420,7 +1420,7 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
                       }}
                       aria-expanded={addMenuOpen}
                       aria-haspopup="menu"
-                      className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#7c5cd6] px-4 py-2.5 text-sm font-extrabold text-white shadow-[0_8px_20px_rgba(124,92,214,0.22)] transition hover:-translate-y-0.5 hover:bg-[#6848c2]"
+                      className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#2C1E16] px-4 text-xs font-bold text-[#FFFDF9] shadow-sm transition hover:bg-[#1E140E]"
                     >
                       {!isWriter && <Lock size={14} />}
                       <span>+ Add Card</span>
@@ -1481,25 +1481,25 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
 
             {/* View-Only Demo Banner for Free Readers */}
             {!isWriter && (
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#dbc7f2] bg-[#f8f3fd] px-4 py-3 text-xs font-bold text-[#4e3b73]">
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E8DDD1] bg-[#FFFDF9] px-5 py-3.5 text-xs font-semibold text-[#5A473C]">
                 <span className="flex items-center gap-2">
-                  <Lock size={14} className="shrink-0 text-[#7c5cd6]" />
+                  <Lock size={14} className="shrink-0 text-[#C98992]" />
                   Free Reader View-Only Demo — Draw Mode, Templates, Editing &amp; PNG/PDF Export require Writer Studio.
                 </span>
                 <button
                   type="button"
                   onClick={() => setUnlockFeature('Unlimited Boards, Draw Mode & Export')}
-                  className="rounded-lg bg-[#7c5cd6] px-3 py-1.5 text-xs font-extrabold text-white hover:bg-[#6848c2]"
+                  className="inline-flex h-10 items-center justify-center rounded-xl bg-[#2C1E16] px-4 text-xs font-bold text-[#FFFDF9] transition hover:bg-[#1E140E]"
                 >
                   Unlock Writer Studio
                 </button>
               </div>
             )}
 
-            {/* Filter Pills — same pill style on mobile (single-line horizontal scroll) and laptop */}
-            <div className="mt-5">
+            {/* Filter Pills (light cream pills) + Primary SOLID dark brown Add Image action */}
+            <div className="mt-5 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
               <div
-                className="no-scrollbar flex flex-nowrap items-center gap-2 overflow-x-auto pb-1 md:flex-wrap md:overflow-visible md:pb-0"
+                className="no-scrollbar flex min-w-0 flex-1 flex-nowrap items-center gap-2 overflow-x-auto pb-1 md:flex-wrap md:overflow-visible md:pb-0"
                 role="tablist"
                 aria-label="Filter cards by type"
               >
@@ -1516,16 +1516,18 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
                       role="tab"
                       aria-selected={isActive}
                       onClick={() => setActiveFilter(option)}
-                      className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 py-2 text-xs font-extrabold transition ${
+                      className={`inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-xs font-bold transition ${
                         isActive
-                          ? 'border-[#7c5cd6] bg-[#7c5cd6] text-white shadow-[0_4px_12px_rgba(124,92,214,0.25)]'
-                          : 'border-[#e4dced] bg-white text-[#5a5566] hover:border-[#c9a7eb] hover:bg-[#f8f3fd] hover:text-[#5b3bb3]'
+                          ? 'border-[#C98992] bg-[#F6E9EB] text-[#2C1E16]'
+                          : 'border-[#E5D8CA] bg-[#FFFDF9] text-[#6E5A4E] hover:border-[#C98992] hover:bg-[#F6E9EB]/40 hover:text-[#2C1E16]'
                       }`}
                     >
                       <span>{option}</span>
                       <span
-                        className={`rounded-full px-1.5 py-0.5 text-[10px] font-black ${
-                          isActive ? 'bg-white/20 text-white' : 'bg-[#f1e9fb] text-[#7c5cd6]'
+                        className={`rounded-full px-1.5 py-0.5 text-[10px] font-extrabold ${
+                          isActive
+                            ? 'bg-[#FFFDF9] text-[#2C1E16]'
+                            : 'bg-[#F4ECE2] text-[#6E5A4E]'
                         }`}
                       >
                         {count}
@@ -1533,20 +1535,20 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
                     </button>
                   )
                 })}
-
-                <button
-                  type="button"
-                  onClick={handleTriggerImageUpload}
-                  className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-[#dfd2ef] bg-white px-3.5 py-2 text-xs font-extrabold text-[#5b3bb3] transition hover:border-[#c9a7eb] hover:bg-[#f8f3fd] md:hidden"
-                >
-                  <ImageIcon size={14} />
-                  <span>Add Image</span>
-                </button>
               </div>
+
+              <button
+                type="button"
+                onClick={handleTriggerImageUpload}
+                className="inline-flex h-10 shrink-0 items-center justify-center gap-2 self-start whitespace-nowrap rounded-xl bg-[#2C1E16] px-4 text-xs font-bold text-[#FFFDF9] shadow-sm transition hover:bg-[#1A110C] md:self-auto"
+              >
+                <ImageIcon size={15} />
+                <span>Add Image</span>
+              </button>
             </div>
 
             {/* V3 CANVAS TOOLBAR (Desktop) */}
-            <div className="mt-4 hidden flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#e4dced] bg-white px-3.5 py-2.5 shadow-[0_4px_16px_rgba(42,26,74,0.04)] md:flex">
+            <div className="mt-4 hidden flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E8DDD1] bg-[#FFFDF9] px-4 py-2.5 shadow-[0_4px_16px_rgba(44,30,22,0.04)] md:flex">
               <div className="flex flex-wrap items-center gap-1.5" role="toolbar" aria-label="Canvas tools">
                 {(
                   [
@@ -1564,10 +1566,10 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
                       type="button"
                       onClick={() => selectTool(id)}
                       aria-pressed={active}
-                      className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-extrabold transition ${
+                      className={`inline-flex h-10 items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold transition ${
                         active
-                          ? 'bg-[#7c5cd6] text-white shadow-[0_4px_12px_rgba(124,92,214,0.28)]'
-                          : 'text-[#5a5566] hover:bg-[#f1e9fb] hover:text-[#5b3bb3]'
+                          ? 'bg-[#2C1E16] text-[#FFFDF9]'
+                          : 'text-[#6E5A4E] hover:bg-[#F4ECE2] hover:text-[#2C1E16]'
                       }`}
                     >
                       {!isWriter && id !== 'select' ? <Lock size={12} /> : <Icon size={15} />}
@@ -1575,15 +1577,6 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
                     </button>
                   )
                 })}
-
-                <button
-                  type="button"
-                  onClick={handleTriggerImageUpload}
-                  className="inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-extrabold text-[#5a5566] transition hover:bg-[#f1e9fb] hover:text-[#5b3bb3]"
-                >
-                  {!isWriter ? <Lock size={12} /> : <ImageIcon size={15} />}
-                  <span>Image</span>
-                </button>
               </div>
 
               {/* Contextual sub-controls for Draw / Eraser / Sticky / Text / Select */}
@@ -1928,20 +1921,20 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
                             left: pos.x,
                             top: pos.y,
                             width: cardW,
-                            backgroundColor: colorCfg.bg,
-                            borderColor: colorCfg.border,
-                            color: colorCfg.text,
+                            backgroundColor: '#FFFDF9',
+                            borderColor: '#E8DDD1',
+                            color: '#2C1E16',
                           }}
                           className={`board-card group absolute rounded-2xl border transition-shadow ${
                             !interactive
-                              ? 'pointer-events-none z-20 shadow-[0_6px_20px_rgba(42,26,74,0.07)]'
+                              ? 'pointer-events-none z-20 shadow-[0_6px_20px_rgba(44,30,22,0.06)]'
                               : isDragging
-                                ? 'z-30 cursor-grabbing shadow-[0_22px_48px_rgba(42,26,74,0.22)] ring-2 ring-[#7c5cd6]/45'
-                                  : isLinkSource
-                                    ? 'z-[25] cursor-pointer shadow-[0_14px_34px_rgba(124,92,214,0.26)] ring-2 ring-[#7c5cd6]'
+                                ? 'z-30 cursor-grabbing shadow-[0_22px_48px_rgba(44,30,22,0.18)] ring-2 ring-[#C98992]'
+                                : isLinkSource
+                                  ? 'z-[25] cursor-pointer shadow-[0_14px_34px_rgba(44,30,22,0.16)] ring-2 ring-[#C98992]'
                                   : linkMode
-                                    ? 'z-20 cursor-crosshair shadow-[0_6px_20px_rgba(42,26,74,0.07)] hover:ring-2 hover:ring-[#c9a7eb]'
-                                    : 'z-20 cursor-grab shadow-[0_6px_20px_rgba(42,26,74,0.07)] hover:shadow-[0_12px_28px_rgba(42,26,74,0.12)]'
+                                    ? 'z-20 cursor-crosshair shadow-[0_6px_20px_rgba(44,30,22,0.06)] hover:ring-2 hover:ring-[#C98992]'
+                                    : 'z-20 cursor-grab shadow-[0_6px_20px_rgba(44,30,22,0.06)] hover:shadow-[0_12px_28px_rgba(44,30,22,0.1)]'
                           }`}
                         >
                           {/* Left Edge Link Dot Handle */}
@@ -1996,25 +1989,18 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
 
                           <div
                             className="h-1.5 w-full rounded-t-2xl"
-                            style={{ backgroundColor: colorCfg.border }}
+                            style={{ backgroundColor: '#C98992' }}
                           />
 
-                          <div className="p-4">
+                          <div className="p-5">
                             <div className="flex items-start justify-between gap-2">
                               <div className="flex flex-wrap items-center gap-1.5">
-                                <span
-                                  style={{
-                                    backgroundColor: 'rgba(255, 255, 255, 0.72)',
-                                    color: colorCfg.text,
-                                    borderColor: colorCfg.border,
-                                  }}
-                                  className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-extrabold"
-                                >
+                                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E8DDD1] bg-[#FAF6F0] px-2.5 py-1 text-[11px] font-bold text-[#5A473C]">
                                   {getTypeIcon(card.type)}
                                   {card.type}
                                 </span>
                                 {card.isTemplate && (
-                                  <span className="rounded-full bg-[#2a1a4a]/10 px-2 py-0.5 text-[10px] font-extrabold text-[#5b3bb3]">
+                                  <span className="rounded-full bg-[#F6E9EB] px-2 py-0.5 text-[10px] font-bold text-[#8F4F59]">
                                     Template
                                   </span>
                                 )}
@@ -2027,7 +2013,7 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
                                     event.stopPropagation()
                                     handleToggleCollapse(card.id)
                                   }}
-                                  className="rounded-lg px-1.5 py-1 text-[11px] font-extrabold text-[#6d6275] transition hover:bg-white hover:text-[#5b3bb3]"
+                                  className="rounded-lg px-1.5 py-1 text-[11px] font-bold text-[#6E5A4E] transition hover:bg-[#F4ECE2] hover:text-[#2C1E16]"
                                   title={card.collapsed ? 'Expand card' : 'Collapse card'}
                                   aria-label={
                                     card.collapsed
@@ -2043,7 +2029,7 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
                                     event.stopPropagation()
                                     openEditModal(card)
                                   }}
-                                  className="rounded-lg p-1.5 text-[#6d6275] transition hover:bg-white hover:text-[#5b3bb3]"
+                                  className="rounded-lg p-1.5 text-[#6E5A4E] transition hover:bg-[#F4ECE2] hover:text-[#2C1E16]"
                                   title="Edit card"
                                   aria-label={`Edit ${card.title || 'card'}`}
                                 >
@@ -2055,7 +2041,7 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
                                     event.stopPropagation()
                                     handleDeleteCard(card.id)
                                   }}
-                                  className="rounded-lg p-1.5 text-[#8f7fa5] transition hover:bg-white hover:text-[#b32e41]"
+                                  className="rounded-lg p-1.5 text-[#8C7769] transition hover:bg-[#F6E9EB] hover:text-[#8F4F59]"
                                   title="Delete card"
                                   aria-label={`Delete ${card.title || 'card'}`}
                                 >
@@ -2065,10 +2051,7 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
                             </div>
 
                             {card.title && (
-                              <h2
-                                style={{ color: colorCfg.text }}
-                                className="board-card-title mt-2.5 text-base font-extrabold leading-snug"
-                              >
+                              <h2 className="board-card-title mt-3 text-[16px] font-bold leading-snug text-[#2C1E16]">
                                 {card.title}
                               </h2>
                             )}
@@ -2076,7 +2059,7 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
                             {!card.collapsed && (
                               <>
                                 {card.imageData && (
-                                  <div className="relative mt-2.5 overflow-hidden rounded-xl border border-black/5 bg-white">
+                                  <div className="relative mt-3 overflow-hidden rounded-xl border border-[#E8DDD1] bg-[#FAF6F0]">
                                     <img
                                       src={card.imageData}
                                       alt={card.title || 'Uploaded mood image'}
@@ -2088,21 +2071,21 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
                                 )}
 
                                 {card.notes && (
-                                  <p className="mt-2 whitespace-pre-wrap text-[13px] font-semibold leading-5 text-[#4e465c]">
+                                  <p className="mt-2 whitespace-pre-wrap text-[13px] font-medium leading-5 text-[#5A473C]">
                                     {card.notes}
                                   </p>
                                 )}
 
-                                <div className="mt-4 space-y-2 border-t border-black/5 pt-3">
+                                <div className="mt-4 space-y-2.5 border-t border-[#EFE5DA] pt-3">
                                   {linkedBook && (
                                     <div className="space-y-2">
                                       <div className="flex flex-wrap items-center gap-1.5">
-                                        <span className="inline-flex items-center gap-1 rounded-lg bg-white/90 px-2 py-0.5 text-[10px] font-extrabold text-[#5b3bb3] ring-1 ring-[#e4dced]">
-                                          <BookOpen size={11} />
+                                        <span className="inline-flex items-center gap-1 rounded-lg bg-[#FAF6F0] px-2 py-0.5 text-[10px] font-bold text-[#2C1E16] ring-1 ring-[#E8DDD1]">
+                                          <BookOpen size={11} className="text-[#C98992]" />
                                           {linkedBook.label}
                                         </span>
                                         {card.linkedChapter && (
-                                          <span className="rounded-lg bg-white/80 px-2 py-0.5 text-[10px] font-bold text-[#6d6275] ring-1 ring-[#e4dced]">
+                                          <span className="rounded-lg bg-[#FAF6F0] px-2 py-0.5 text-[10px] font-semibold text-[#6E5A4E] ring-1 ring-[#E8DDD1]">
                                             {card.linkedChapter}
                                           </span>
                                         )}
@@ -2116,21 +2099,21 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
                                           cardTitle: card.title || linkedBook.label,
                                         })}
                                         onClick={(event) => event.stopPropagation()}
-                                        className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#ede6f7] px-3 py-1.5 text-[11px] font-extrabold text-[#5b3bb3] transition hover:bg-[#7c5cd6] hover:text-white"
+                                        className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-[#F4ECE2] px-3 text-xs font-bold text-[#2C1E16] transition hover:bg-[#2C1E16] hover:text-[#FFFDF9]"
                                       >
                                         {card.linkedChapter ? '📖 Open in Book →' : '📖 Open Book →'}
                                       </Link>
                                     </div>
                                   )}
 
-                                  <div className="flex items-center justify-between text-[10px] font-bold text-[#8f7fa5]">
+                                  <div className="flex items-center justify-between text-[10px] font-semibold text-[#8C7769]">
                                     <span className="inline-flex items-center gap-1">
                                       <Calendar size={11} />
                                       {formatBoardDate(card.createdAt)}
                                     </span>
                                     <span className="inline-flex items-center gap-1">
                                       <span
-                                        className="h-2.5 w-2.5 rounded-full border border-black/10"
+                                        className="h-2.5 w-2.5 rounded-full border border-[#D8C9B8]"
                                         style={{ backgroundColor: colorCfg.dot }}
                                       />
                                       {colorCfg.label}
@@ -2409,32 +2392,25 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
                       <article
                         key={card.id}
                         style={{
-                          backgroundColor: colorCfg.bg,
-                          borderColor: colorCfg.border,
-                          color: colorCfg.text,
+                          backgroundColor: '#FFFDF9',
+                          borderColor: '#E8DDD1',
+                          color: '#2C1E16',
                         }}
-                        className="board-card overflow-hidden rounded-2xl border shadow-[0_6px_20px_rgba(42,26,74,0.07)] transition-shadow"
+                        className="board-card overflow-hidden rounded-2xl border shadow-[0_6px_20px_rgba(44,30,22,0.06)] transition-shadow"
                       >
                         <div
                           className="h-1.5 w-full rounded-t-2xl"
-                          style={{ backgroundColor: colorCfg.border }}
+                          style={{ backgroundColor: '#C98992' }}
                         />
-                        <div className="p-4">
+                        <div className="p-5">
                           <div className="flex items-start justify-between gap-2">
                             <div className="flex flex-wrap items-center gap-1.5">
-                              <span
-                                style={{
-                                  backgroundColor: 'rgba(255, 255, 255, 0.72)',
-                                  color: colorCfg.text,
-                                  borderColor: colorCfg.border,
-                                }}
-                                className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-extrabold"
-                              >
+                              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E8DDD1] bg-[#FAF6F0] px-2.5 py-1 text-[11px] font-bold text-[#5A473C]">
                                 {getTypeIcon(card.type)}
                                 {card.type}
                               </span>
                               {card.isTemplate && (
-                                <span className="rounded-full bg-[#2a1a4a]/10 px-2 py-0.5 text-[10px] font-extrabold text-[#5b3bb3]">
+                                <span className="rounded-full bg-[#F6E9EB] px-2 py-0.5 text-[10px] font-bold text-[#8F4F59]">
                                   Template
                                 </span>
                               )}
@@ -2444,7 +2420,7 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
                               <button
                                 type="button"
                                 onClick={() => handleToggleCollapse(card.id)}
-                                className="rounded-lg px-1.5 py-1 text-[11px] font-extrabold text-[#6d6275] transition hover:bg-white hover:text-[#5b3bb3]"
+                                className="rounded-lg px-1.5 py-1 text-[11px] font-bold text-[#6E5A4E] transition hover:bg-[#F4ECE2] hover:text-[#2C1E16]"
                                 title={card.collapsed ? 'Expand card' : 'Collapse card'}
                                 aria-label={
                                   card.collapsed
@@ -2457,7 +2433,7 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
                               <button
                                 type="button"
                                 onClick={() => openEditModal(card)}
-                                className="rounded-lg p-1.5 text-[#6d6275] transition hover:bg-white hover:text-[#5b3bb3]"
+                                className="rounded-lg p-1.5 text-[#6E5A4E] transition hover:bg-[#F4ECE2] hover:text-[#2C1E16]"
                                 title="Edit card"
                                 aria-label={`Edit ${card.title || 'card'}`}
                               >
@@ -2466,7 +2442,7 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
                               <button
                                 type="button"
                                 onClick={() => handleDeleteCard(card.id)}
-                                className="rounded-lg p-1.5 text-[#8f7fa5] transition hover:bg-white hover:text-[#b32e41]"
+                                className="rounded-lg p-1.5 text-[#8C7769] transition hover:bg-[#F6E9EB] hover:text-[#8F4F59]"
                                 title="Delete card"
                                 aria-label={`Delete ${card.title || 'card'}`}
                               >
@@ -2476,10 +2452,7 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
                           </div>
 
                           {card.title && (
-                            <h2
-                              style={{ color: colorCfg.text }}
-                              className="board-card-title mt-2.5 text-base font-extrabold leading-snug"
-                            >
+                            <h2 className="board-card-title mt-3 text-[16px] font-bold leading-snug text-[#2C1E16]">
                               {card.title}
                             </h2>
                           )}
@@ -2487,7 +2460,7 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
                           {!card.collapsed && (
                             <>
                               {card.imageData && (
-                                <div className="relative mt-2.5 overflow-hidden rounded-xl border border-black/5 bg-white">
+                                <div className="relative mt-3 overflow-hidden rounded-xl border border-[#E8DDD1] bg-[#FAF6F0]">
                                   <img
                                     src={card.imageData}
                                     alt={card.title || 'Uploaded mood image'}
@@ -2497,21 +2470,21 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
                               )}
 
                               {card.notes && (
-                                <p className="mt-2 whitespace-pre-wrap text-[13px] font-semibold leading-5 text-[#4e465c]">
+                                <p className="mt-2 whitespace-pre-wrap text-[13px] font-medium leading-5 text-[#5A473C]">
                                   {card.notes}
                                 </p>
                               )}
 
-                              <div className="mt-4 space-y-2 border-t border-black/5 pt-3">
+                              <div className="mt-4 space-y-2.5 border-t border-[#EFE5DA] pt-3">
                                 {linkedBook && (
                                   <div className="space-y-2">
                                     <div className="flex flex-wrap items-center gap-1.5">
-                                      <span className="inline-flex items-center gap-1 rounded-lg bg-white/90 px-2 py-0.5 text-[10px] font-extrabold text-[#5b3bb3] ring-1 ring-[#e4dced]">
-                                        <BookOpen size={11} />
+                                      <span className="inline-flex items-center gap-1 rounded-lg bg-[#FAF6F0] px-2 py-0.5 text-[10px] font-bold text-[#2C1E16] ring-1 ring-[#E8DDD1]">
+                                        <BookOpen size={11} className="text-[#C98992]" />
                                         {linkedBook.label}
                                       </span>
                                       {card.linkedChapter && (
-                                        <span className="rounded-lg bg-white/80 px-2 py-0.5 text-[10px] font-bold text-[#6d6275] ring-1 ring-[#e4dced]">
+                                        <span className="rounded-lg bg-[#FAF6F0] px-2 py-0.5 text-[10px] font-semibold text-[#6E5A4E] ring-1 ring-[#E8DDD1]">
                                           {card.linkedChapter}
                                         </span>
                                       )}
@@ -2524,28 +2497,28 @@ export function BoardDetailView({ boardId }: { boardId: string }) {
                                         boardId: board.id,
                                         cardTitle: card.title || linkedBook.label,
                                       })}
-                                      className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#ede6f7] px-3 py-1.5 text-[11px] font-extrabold text-[#5b3bb3] transition hover:bg-[#7c5cd6] hover:text-white"
+                                      className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-[#F4ECE2] px-3 text-xs font-bold text-[#2C1E16] transition hover:bg-[#2C1E16] hover:text-[#FFFDF9]"
                                     >
                                       {card.linkedChapter ? '📖 Open in Book →' : '📖 Open Book →'}
                                     </Link>
                                   </div>
                                 )}
 
-                                <div className="flex items-center justify-between text-[10px] font-bold text-[#8f7fa5]">
+                                <div className="flex items-center justify-between text-[10px] font-semibold text-[#8C7769]">
                                   <span className="inline-flex items-center gap-1">
                                     <Calendar size={11} />
                                     {formatBoardDate(card.createdAt)}
                                   </span>
                                   <span className="inline-flex items-center gap-2">
                                     {connectedCount > 0 && (
-                                      <span className="inline-flex items-center gap-1 text-[#7c5cd6]">
+                                      <span className="inline-flex items-center gap-1 text-[#C98992]">
                                         <Link2 size={11} />
                                         {connectedCount} {connectedCount === 1 ? 'link' : 'links'}
                                       </span>
                                     )}
                                     <span className="inline-flex items-center gap-1">
                                       <span
-                                        className="h-2.5 w-2.5 rounded-full border border-black/10"
+                                        className="h-2.5 w-2.5 rounded-full border border-[#D8C9B8]"
                                         style={{ backgroundColor: colorCfg.dot }}
                                       />
                                       {colorCfg.label}

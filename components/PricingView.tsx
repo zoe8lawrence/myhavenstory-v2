@@ -4,16 +4,11 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import {
   Award,
-  BookOpen,
   Check,
   HardDrive,
-  LayoutGrid,
-  Library,
-  PenLine,
   Sparkles,
-  Store,
-  Tag,
 } from 'lucide-react'
+import { SiteNav } from '@/components/SiteNav'
 import {
   CURRENCY_ORDER,
   PRICING_BY_CURRENCY,
@@ -79,57 +74,17 @@ export function PricingView() {
   const founderActive = entitlement.isFounderAvailable
 
   return (
-    <div className="min-h-screen bg-[#fdfbff] text-[#2a1a4a]">
-      {/* Top Nav */}
-      <header className="sticky top-0 z-30 border-b border-[#e7def3] bg-[#fdfbff]/95 px-4 py-3 backdrop-blur-md sm:px-6 lg:px-8">
-        <div className="mx-auto flex max-w-[1400px] items-center justify-between gap-4">
-          <Link href="/library" className="flex shrink-0 items-center gap-2 text-left">
-            <span className="grid h-10 w-10 place-items-center rounded-xl bg-[#ede6f7] text-[#7c5cd6]">
-              <BookOpen size={24} strokeWidth={1.8} />
-            </span>
-            <span className="leading-none">
-              <strong className="block text-[19px] font-extrabold tracking-[-0.03em] text-[#2a1a4a]">
-                HaVen
-              </strong>
-              <span className="text-[13px] font-bold tracking-[0.08em] text-[#7c5cd6]">
-                PRICING
-              </span>
-            </span>
-          </Link>
-
-          <nav className="flex items-center gap-1" aria-label="Primary navigation">
-            <Link href="/library" className="nav-tab">
-              <Library size={17} strokeWidth={1.8} />
-              <span className="hidden sm:inline">My Books</span>
-            </Link>
-            <Link href="/store" className="nav-tab">
-              <Store size={17} strokeWidth={1.8} />
-              <span className="hidden sm:inline">Store</span>
-            </Link>
-            <Link href="/write" className="nav-tab">
-              <PenLine size={17} strokeWidth={1.8} />
-              <span className="hidden sm:inline">Write</span>
-            </Link>
-            <Link href="/boards" className="nav-tab">
-              <LayoutGrid size={17} strokeWidth={1.8} />
-              <span className="hidden sm:inline">Boards</span>
-            </Link>
-            <Link href="/pricing" className="nav-tab nav-tab-active">
-              <Tag size={17} strokeWidth={1.8} />
-              <span>Pricing</span>
-            </Link>
-          </nav>
-        </div>
-      </header>
+    <div className="min-h-screen bg-[#FAF6F0] text-[#2C1E16]">
+      <SiteNav active="none" maxWidthClass="max-w-[1400px]" />
 
       <main className="mx-auto max-w-[1260px] px-4 py-10 sm:px-6 lg:px-8">
         {/* Hero */}
         <section className="text-center">
-          <div className="inline-flex flex-wrap items-center justify-center gap-2 rounded-full border border-[#dbc7f2] bg-[#f4ecfd] px-4 py-1.5 text-xs font-extrabold text-[#5b3bb3]">
-            <Sparkles size={14} className="text-[#7c5cd6]" />
+          <div className="inline-flex flex-wrap items-center justify-center gap-2 rounded-full border border-[#E8DDD1] bg-[#FFFDF9] px-4 py-1.5 text-xs font-bold text-[#5A473C]">
+            <Sparkles size={14} className="text-[#C98992]" />
             <span>{entitlement.spotsLeft} Founder spots left</span>
             {entitlement.isWriter && (
-              <span className="rounded-full bg-[#7c5cd6] px-2.5 py-0.5 text-[11px] text-white">
+              <span className="rounded-full bg-[#2C1E16] px-2.5 py-0.5 text-[11px] text-[#FFFDF9]">
                 {entitlement.founderNumber
                   ? `Founding Writer #${entitlement.founderNumber}`
                   : 'Writer Studio Active'}
@@ -137,16 +92,16 @@ export function PricingView() {
             )}
           </div>
 
-          <h1 className="mt-4 text-3xl font-extrabold tracking-[-0.04em] text-[#2a1a4a] sm:text-5xl">
-            Simple, One-Time HaVen Pricing
+          <h1 className="font-serif-brand mt-4 text-[28px] font-bold leading-tight tracking-[-0.02em] text-[#2C1E16]">
+            Simple, One-Time Pricing
           </h1>
-          <p className="mx-auto mt-3 max-w-2xl text-sm font-bold text-[#5a5566] sm:text-base">
+          <p className="mx-auto mt-3 max-w-2xl text-sm font-medium text-[#6E5A4E]">
             {PRICING_TAGLINE}
           </p>
 
           {/* Currency Toggle */}
           <div
-            className="mt-6 inline-flex items-center gap-1 rounded-2xl border border-[#dfd2ef] bg-white p-1.5 shadow-sm"
+            className="mt-6 inline-flex items-center gap-1 rounded-2xl border border-[#E8DDD1] bg-[#FFFDF9] p-1.5 shadow-sm"
             role="group"
             aria-label="Select currency"
           >
@@ -158,10 +113,10 @@ export function PricingView() {
                   type="button"
                   onClick={() => handleCurrencyChange(code)}
                   aria-pressed={active}
-                  className={`rounded-xl px-4 py-2 text-xs font-extrabold transition sm:text-sm ${
+                  className={`h-10 rounded-xl px-4 text-xs font-bold transition ${
                     active
-                      ? 'bg-[#7c5cd6] text-white shadow-[0_4px_12px_rgba(124,92,214,0.28)]'
-                      : 'text-[#6d6275] hover:bg-[#f4ecfd] hover:text-[#5b3bb3]'
+                      ? 'bg-[#2C1E16] text-[#FFFDF9]'
+                      : 'text-[#6E5A4E] hover:bg-[#F4ECE2] hover:text-[#2C1E16]'
                   }`}
                 >
                   {PRICING_BY_CURRENCY[code].toggleLabel}
@@ -171,32 +126,32 @@ export function PricingView() {
           </div>
         </section>
 
-        {/* Pricing Cards: Free $0 | Writer Studio $39 Founder | Writer Studio $89 after */}
+        {/* Pricing Cards */}
         <section className="mt-10 grid items-stretch gap-6 lg:grid-cols-3">
           {/* Card 1: Free Reader */}
-          <article className="flex flex-col rounded-3xl border border-[#e4dced] bg-white p-6 shadow-[0_10px_28px_rgba(42,26,74,0.06)]">
+          <article className="flex flex-col rounded-2xl border border-[#E8DDD1] bg-[#FFFDF9] p-6 shadow-[0_8px_24px_rgba(44,30,22,0.05)]">
             <div className="flex items-center justify-between gap-2">
-              <span className="rounded-full bg-[#f2ecfa] px-3 py-1 text-[11px] font-extrabold text-[#6848c2]">
+              <span className="rounded-full bg-[#F6E9EB] px-3 py-1 text-[11px] font-bold text-[#2C1E16]">
                 Free Reader
               </span>
-              <span className="text-[11px] font-bold text-[#8f7fa5]">No payment needed</span>
+              <span className="text-[11px] font-semibold text-[#8C7769]">No payment needed</span>
             </div>
 
             <div className="mt-5 flex items-baseline gap-2">
-              <span className="text-4xl font-extrabold tracking-[-0.04em] text-[#2a1a4a]">
+              <span className="text-4xl font-extrabold tracking-[-0.03em] text-[#2C1E16]">
                 {prices.free}
               </span>
-              <span className="text-xs font-bold text-[#8f7fa5]">forever</span>
+              <span className="text-xs font-semibold text-[#8C7769]">forever</span>
             </div>
 
-            <p className="mt-2 text-xs font-semibold text-[#6b5f7e]">
+            <p className="mt-2 text-xs font-medium text-[#6E5A4E]">
               Read HaVen books &amp; community releases, organize your Library, and preview up to 3 Boards.
             </p>
 
-            <ul className="mt-6 flex-1 space-y-3 text-xs font-bold leading-5 text-[#4e435c]">
+            <ul className="mt-6 flex-1 space-y-3 text-xs font-semibold leading-5 text-[#5A473C]">
               {FREE_FEATURES.map((item) => (
                 <li key={item} className="flex items-start gap-2">
-                  <Check size={15} className="mt-0.5 shrink-0 text-[#1f7a4d]" />
+                  <Check size={15} className="mt-0.5 shrink-0 text-[#C98992]" />
                   <span>{item}</span>
                 </li>
               ))}
@@ -204,32 +159,32 @@ export function PricingView() {
 
             <Link
               href="/library"
-              className="mt-7 flex w-full items-center justify-center rounded-2xl border-2 border-[#7c5cd6] bg-white px-4 py-3 text-sm font-extrabold text-[#5b3bb3] transition hover:bg-[#f4ecfd]"
+              className="mt-7 flex h-10 w-full items-center justify-center rounded-xl border border-[#2C1E16] bg-[#FFFDF9] px-4 text-sm font-bold text-[#2C1E16] transition hover:bg-[#F4ECE2]"
             >
               Start Free
             </Link>
           </article>
 
-          {/* Card 2: Writer Studio — Founder ($39 / £29 / R699) */}
+          {/* Card 2: Writer Studio — Founder */}
           <article
-            className={`relative flex flex-col rounded-3xl p-6 ${
+            className={`relative flex flex-col rounded-2xl p-6 ${
               founderActive
-                ? 'border-2 border-[#5f42b5] bg-gradient-to-b from-[#7c5cd6] to-[#5837b0] text-white shadow-[0_22px_48px_rgba(124,92,214,0.34)]'
-                : 'border border-[#e4dced] bg-[#f8f5fc] text-[#2a1a4a] opacity-80'
+                ? 'border border-[#2C1E16] bg-[#2C1E16] text-[#FFFDF9] shadow-[0_18px_44px_rgba(44,30,22,0.2)]'
+                : 'border border-[#E8DDD1] bg-[#F5EFE7] text-[#2C1E16] opacity-85'
             }`}
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span
-                className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-[10px] font-extrabold uppercase tracking-[0.08em] ${
-                  founderActive ? 'bg-white text-[#5b3bb3]' : 'bg-[#e4dced] text-[#6d6275]'
+                className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-[10px] font-bold uppercase tracking-[0.08em] ${
+                  founderActive ? 'bg-[#F6E9EB] text-[#2C1E16]' : 'bg-[#E8DDD1] text-[#6E5A4E]'
                 }`}
               >
-                <Sparkles size={12} />
+                <Sparkles size={12} className="text-[#C98992]" />
                 FOUNDER PRICE — 100 spots only
               </span>
               <span
-                className={`rounded-full px-2.5 py-0.5 text-[11px] font-extrabold ${
-                  founderActive ? 'bg-white/20 text-white' : 'bg-white text-[#7b6e91]'
+                className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                  founderActive ? 'bg-white/15 text-[#FFFDF9]' : 'bg-[#FFFDF9] text-[#6E5A4E]'
                 }`}
               >
                 First 100 only
@@ -237,8 +192,8 @@ export function PricingView() {
             </div>
 
             <h2
-              className={`mt-4 text-xl font-extrabold ${
-                founderActive ? 'text-white' : 'text-[#2a1a4a]'
+              className={`font-serif-brand mt-4 text-[20px] font-bold ${
+                founderActive ? 'text-[#FFFDF9]' : 'text-[#2C1E16]'
               }`}
             >
               Writer Studio — Founder
@@ -246,22 +201,22 @@ export function PricingView() {
 
             <div className="mt-3 flex items-baseline gap-2.5">
               <span
-                className={`text-4xl font-extrabold tracking-[-0.04em] ${
-                  founderActive ? 'text-white' : 'text-[#2a1a4a]'
+                className={`text-4xl font-extrabold tracking-[-0.03em] ${
+                  founderActive ? 'text-[#FFFDF9]' : 'text-[#2C1E16]'
                 }`}
               >
                 {prices.founder}
               </span>
               <span
-                className={`text-lg font-extrabold line-through ${
-                  founderActive ? 'text-[#e3d3fb]' : 'text-[#9b8bad]'
+                className={`text-lg font-bold line-through ${
+                  founderActive ? 'text-[#CBB8AA]' : 'text-[#8C7769]'
                 }`}
               >
                 {prices.regular}
               </span>
               <span
-                className={`text-xs font-bold ${
-                  founderActive ? 'text-[#ede3fc]' : 'text-[#8f7fa5]'
+                className={`text-xs font-semibold ${
+                  founderActive ? 'text-[#E8DDD1]' : 'text-[#8C7769]'
                 }`}
               >
                 one-time
@@ -269,27 +224,24 @@ export function PricingView() {
             </div>
 
             <div
-              className={`mt-3 inline-flex w-fit items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-extrabold ${
-                founderActive ? 'bg-white/15 text-white' : 'bg-white text-[#6d6275]'
+              className={`mt-3 inline-flex w-fit items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold ${
+                founderActive ? 'bg-white/10 text-[#FFFDF9]' : 'bg-[#FFFDF9] text-[#6E5A4E]'
               }`}
             >
-              <Award size={14} />
+              <Award size={14} className="text-[#C98992]" />
               <span>
                 {entitlement.spotsLeft} Founder spots left · Includes &ldquo;Founding Writer #X&rdquo; badge
               </span>
             </div>
 
             <ul
-              className={`mt-5 flex-1 space-y-2.5 text-xs font-bold leading-5 ${
-                founderActive ? 'text-[#f6f0ff]' : 'text-[#5a5566]'
+              className={`mt-5 flex-1 space-y-2.5 text-xs font-medium leading-5 ${
+                founderActive ? 'text-[#F5EFE7]' : 'text-[#5A473C]'
               }`}
             >
               {WRITER_FEATURES.map((item) => (
                 <li key={item} className="flex items-start gap-2">
-                  <Check
-                    size={15}
-                    className={`mt-0.5 shrink-0 ${founderActive ? 'text-[#d9f5e5]' : 'text-[#7c5cd6]'}`}
-                  />
+                  <Check size={15} className="mt-0.5 shrink-0 text-[#C98992]" />
                   <span>{item}</span>
                 </li>
               ))}
@@ -299,10 +251,10 @@ export function PricingView() {
               type="button"
               disabled={!founderActive}
               onClick={() => setWaitlistPlan(`Writer Studio Founder — ${prices.founder} (${currency})`)}
-              className={`mt-7 flex w-full items-center justify-center rounded-2xl px-4 py-3.5 text-sm font-extrabold transition ${
+              className={`mt-7 flex h-10 w-full items-center justify-center rounded-xl px-4 text-sm font-bold transition ${
                 founderActive
-                  ? 'bg-white text-[#5b3bb3] shadow-[0_10px_24px_rgba(42,26,74,0.22)] hover:-translate-y-0.5 hover:bg-[#f6effe]'
-                  : 'cursor-not-allowed bg-[#dfd2ef] text-[#7b6e91]'
+                  ? 'bg-[#FFFDF9] text-[#2C1E16] hover:bg-[#F6E9EB]'
+                  : 'cursor-not-allowed bg-[#E8DDD1] text-[#8C7769]'
               }`}
             >
               {founderActive ? `Claim Founder — ${prices.founder}` : 'Founder Spots Claimed (100/100)'}
@@ -310,44 +262,38 @@ export function PricingView() {
 
             <Link
               href="/founders"
-              className={`mt-3 block text-center text-xs font-bold underline-offset-2 hover:underline ${
-                founderActive ? 'text-[#ede3fc]' : 'text-[#6848c2]'
+              className={`mt-3 block text-center text-xs font-semibold underline-offset-2 hover:underline ${
+                founderActive ? 'text-[#E8DDD1]' : 'text-[#6E5A4E]'
               }`}
             >
-              Have a creator invite code? Redeem here →
+              Have a creator or viewer code? Redeem here →
             </Link>
           </article>
 
-          {/* Card 3: Writer Studio ($89 / £69 / R1,599 after 100 buyers) */}
-          <article
-            className={`flex flex-col rounded-3xl p-6 shadow-[0_10px_28px_rgba(42,26,74,0.06)] ${
-              !founderActive
-                ? 'border-2 border-[#7c5cd6] bg-[#faf6ff]'
-                : 'border border-[#e4dced] bg-white'
-            }`}
-          >
+          {/* Card 3: Writer Studio */}
+          <article className="flex flex-col rounded-2xl border border-[#E8DDD1] bg-[#FFFDF9] p-6 shadow-[0_8px_24px_rgba(44,30,22,0.05)]">
             <div className="flex items-center justify-between gap-2">
-              <span className="rounded-full bg-[#ede6f7] px-3 py-1 text-[11px] font-extrabold text-[#5b3bb3]">
+              <span className="rounded-full bg-[#F4ECE2] px-3 py-1 text-[11px] font-bold text-[#2C1E16]">
                 Writer Studio
               </span>
-              <span className="text-[11px] font-bold text-[#8f7fa5]">After 100 buyers</span>
+              <span className="text-[11px] font-semibold text-[#8C7769]">After 100 buyers</span>
             </div>
 
             <div className="mt-5 flex items-baseline gap-2">
-              <span className="text-4xl font-extrabold tracking-[-0.04em] text-[#2a1a4a]">
+              <span className="text-4xl font-extrabold tracking-[-0.03em] text-[#2C1E16]">
                 {prices.regular}
               </span>
-              <span className="text-xs font-bold text-[#8f7fa5]">one-time · keep forever</span>
+              <span className="text-xs font-semibold text-[#8C7769]">one-time · keep forever</span>
             </div>
 
-            <p className="mt-2 text-xs font-semibold text-[#6b5f7e]">
+            <p className="mt-2 text-xs font-medium text-[#6E5A4E]">
               Pay once, keep forever. Full HaVen Write, Unlimited Boards V4, Tools, Full Books, and 85% Store payouts.
             </p>
 
-            <ul className="mt-6 flex-1 space-y-2.5 text-xs font-bold leading-5 text-[#4e435c]">
+            <ul className="mt-6 flex-1 space-y-2.5 text-xs font-semibold leading-5 text-[#5A473C]">
               {WRITER_FEATURES.map((item) => (
                 <li key={item} className="flex items-start gap-2">
-                  <Check size={15} className="mt-0.5 shrink-0 text-[#7c5cd6]" />
+                  <Check size={15} className="mt-0.5 shrink-0 text-[#C98992]" />
                   <span>{item}</span>
                 </li>
               ))}
@@ -356,7 +302,7 @@ export function PricingView() {
             <button
               type="button"
               onClick={() => setWaitlistPlan(`Writer Studio — ${prices.regular} (${currency})`)}
-              className="mt-7 flex w-full items-center justify-center rounded-2xl bg-[#7c5cd6] px-4 py-3 text-sm font-extrabold text-white shadow-[0_8px_20px_rgba(124,92,214,0.22)] transition hover:-translate-y-0.5 hover:bg-[#6848c2]"
+              className="mt-7 flex h-10 w-full items-center justify-center rounded-xl bg-[#2C1E16] px-4 text-sm font-bold text-[#FFFDF9] transition hover:bg-[#1E140E]"
             >
               Buy Writer Studio — {prices.regular}
             </button>
@@ -365,35 +311,35 @@ export function PricingView() {
 
         {/* Storage Rule + 85% Writer Split */}
         <section className="mt-10 grid gap-5 md:grid-cols-2">
-          <div className="rounded-3xl border border-[#e4dced] bg-white p-6 shadow-sm">
-            <div className="flex items-center gap-2 text-[#6848c2]">
+          <div className="rounded-2xl border border-[#E8DDD1] bg-[#FFFDF9] p-6 shadow-sm">
+            <div className="flex items-center gap-2 text-[#C98992]">
               <HardDrive size={18} />
-              <p className="eyebrow !text-[#6848c2]">Storage Rule</p>
+              <p className="eyebrow">Storage Rule</p>
             </div>
-            <h2 className="mt-2 text-xl font-extrabold text-[#2a1a4a]">
+            <h2 className="font-serif-brand mt-2 text-[20px] font-bold text-[#2C1E16]">
               2GB Included — Text is UNLIMITED
             </h2>
-            <p className="mt-2 text-sm font-semibold leading-6 text-[#5a5566]">
+            <p className="mt-2 text-sm font-medium leading-6 text-[#6E5A4E]">
               Novels, poems, lists, and journals NEVER count toward your storage. Only images and audio count toward your 2GB.
             </p>
-            <p className="mt-2 text-xs font-extrabold text-[#6848c2]">{STORAGE_COPY}</p>
-            <div className="mt-4 rounded-2xl border border-[#dfd2ef] bg-[#f8f3fd] px-4 py-3 text-xs font-extrabold text-[#4e3b73]">
-              {STORAGE_OVER_LIMIT_COPY} (Selected currency: <strong>{prices.extraStorage} one-time</strong>)
+            <p className="mt-2 text-xs font-bold text-[#2C1E16]">{STORAGE_COPY}</p>
+            <div className="mt-4 rounded-xl border border-[#E8DDD1] bg-[#FAF6F0] px-4 py-3 text-xs font-semibold text-[#5A473C]">
+              {STORAGE_OVER_LIMIT_COPY} (Selected currency: <strong className="text-[#2C1E16]">{prices.extraStorage} one-time</strong>)
             </div>
           </div>
 
-          <div className="rounded-3xl border border-[#e4dced] bg-white p-6 shadow-sm">
-            <div className="flex items-center gap-2 text-[#6848c2]">
+          <div className="rounded-2xl border border-[#E8DDD1] bg-[#FFFDF9] p-6 shadow-sm">
+            <div className="flex items-center gap-2 text-[#C98992]">
               <Sparkles size={18} />
-              <p className="eyebrow !text-[#6848c2]">Publish on HaVen Store</p>
+              <p className="eyebrow">Publish on HaVen Store</p>
             </div>
-            <h2 className="mt-2 text-xl font-extrabold text-[#2a1a4a]">
+            <h2 className="font-serif-brand mt-2 text-[20px] font-bold text-[#2C1E16]">
               {WRITER_SPLIT_COPY}
             </h2>
-            <p className="mt-2 text-sm font-semibold leading-6 text-[#5a5566]">
+            <p className="mt-2 text-sm font-medium leading-6 text-[#6E5A4E]">
               Publish your novels, poetry collections, and journals directly on the HaVen Store. Track sales, reads, and views right inside Stats.
             </p>
-            <p className="mt-4 text-xs font-bold text-[#8f7fa5]">{PRICING_TAGLINE}</p>
+            <p className="mt-4 text-xs font-semibold text-[#8C7769]">{PRICING_TAGLINE}</p>
           </div>
         </section>
       </main>

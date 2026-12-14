@@ -4,7 +4,6 @@ import { FormEvent, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import {
   Award,
-  BookOpen,
   Check,
   Copy,
   Eye,
@@ -13,19 +12,15 @@ import {
   Gift,
   Infinity as InfinityIcon,
   KeyRound,
-  LayoutGrid,
-  Library,
   Link2,
   Lock,
-  PenLine,
   Percent,
   RefreshCw,
   Sparkles,
-  Store,
-  Tag,
   Trash2,
   Users,
 } from 'lucide-react'
+import { SiteNav } from '@/components/SiteNav'
 import {
   buildMagicInviteLink,
   calculateDiscountedPriceUsd,
@@ -443,78 +438,84 @@ export function CreatorInvitesView() {
 
   if (!authChecked) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#fdfbff] p-6 text-[#2a1a4a]">
-        <div className="h-44 w-full max-w-md animate-pulse rounded-3xl border border-[#e4dced] bg-white" />
+      <div className="min-h-screen bg-[#FAF6F0] text-[#2C1E16]">
+        <SiteNav active="none" maxWidthClass="max-w-[1360px]" />
+        <div className="flex min-h-[70vh] items-center justify-center p-6">
+          <div className="h-44 w-full max-w-md animate-pulse rounded-2xl border border-[#E8DDD1] bg-[#FFFDF9]" />
+        </div>
       </div>
     )
   }
 
   if (!isUnlocked) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-[#fdfbff] px-4 py-12 text-[#2a1a4a]">
-        <div className="w-full max-w-md rounded-3xl border-2 border-[#C4B5FD] bg-white p-7 text-center shadow-[0_20px_54px_rgba(124,92,214,0.14)] sm:p-8">
-          <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-[#EDE9FE] text-[#8B5CF6]">
-            <Lock size={26} />
-          </span>
-          <span className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-[#EDE9FE] px-3 py-1 text-[11px] font-extrabold text-[#4C1D95]">
-            <KeyRound size={12} />
-            Private Admin Area
-          </span>
-          <h1 className="mt-3 text-2xl font-extrabold tracking-[-0.04em] text-[#2a1a4a]">
-            Creator Invites
-          </h1>
-          <p className="mt-1.5 text-xs font-semibold leading-5 text-[#6b5f7e]">
-            This page is private. Enter your admin password to generate and track 100% off creator
-            invites and reusable 10% / 20% off viewer discount codes.
-          </p>
+      <div className="min-h-screen bg-[#FAF6F0] text-[#2C1E16]">
+        <SiteNav active="none" maxWidthClass="max-w-[1360px]" />
+        <div className="flex flex-col items-center justify-center px-4 py-14">
+          <div className="w-full max-w-md rounded-2xl border border-[#E8DDD1] bg-[#FFFDF9] p-7 text-center shadow-[0_14px_38px_rgba(44,30,22,0.08)]">
+            <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-[#F6E9EB] text-[#2C1E16]">
+              <Lock size={24} />
+            </span>
+            <span className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-[#F6E9EB] px-3 py-1 text-[11px] font-bold text-[#2C1E16]">
+              <KeyRound size={12} className="text-[#C98992]" />
+              Private Admin Area
+            </span>
+            <h1 className="font-serif-brand mt-3 text-[28px] font-bold leading-tight text-[#2C1E16]">
+              Creator Invites
+            </h1>
+            <p className="mt-1.5 text-xs font-medium leading-5 text-[#6E5A4E]">
+              This page is private. Enter your admin password to generate and track 100% off creator
+              invites and reusable 10% / 20% off viewer discount codes.
+            </p>
 
-          <form onSubmit={handleUnlock} className="mt-6 space-y-3 text-left">
-            <div className="relative">
-              <input
-                type={showPassword ? 'text' : 'password'}
-                value={passwordInput}
-                onChange={(event) => {
-                  setPasswordInput(event.target.value)
-                  if (authError) setAuthError('')
-                }}
-                placeholder="Enter admin password"
-                autoComplete="current-password"
-                aria-label="Admin password"
-                className="h-12 w-full rounded-2xl border-2 border-[#ded2ed] bg-[#fdfbff] pl-4 pr-11 text-sm font-bold text-[#2a1a4a] outline-none placeholder:text-[#9b8bad] focus:border-[#8B5CF6] focus:bg-white focus:ring-4 focus:ring-[#DDD6FE]/50"
-              />
+            <form onSubmit={handleUnlock} className="mt-6 space-y-3 text-left">
+              <div className="relative">
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  value={passwordInput}
+                  onChange={(event) => {
+                    setPasswordInput(event.target.value)
+                    if (authError) setAuthError('')
+                  }}
+                  placeholder="Enter admin password"
+                  autoComplete="current-password"
+                  aria-label="Admin password"
+                  className="h-10 w-full rounded-xl border border-[#D8C9B8] bg-[#FAF6F0] pl-4 pr-11 text-sm font-semibold text-[#2C1E16] outline-none placeholder:text-[#9A877B] focus:border-[#C98992] focus:bg-[#FFFDF9]"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1 text-[#8C7769] hover:bg-[#F4ECE2] hover:text-[#2C1E16]"
+                >
+                  {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                </button>
+              </div>
+
+              {authError && (
+                <p className="rounded-xl border border-[#E8D5D8] bg-[#F6E9EB] px-3.5 py-2 text-xs font-bold text-[#8F4F59]">
+                  {authError}
+                </p>
+              )}
+
               <button
-                type="button"
-                onClick={() => setShowPassword((v) => !v)}
-                aria-label={showPassword ? 'Hide password' : 'Show password'}
-                className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg p-1 text-[#8f7fa5] hover:bg-[#EDE9FE] hover:text-[#4C1D95]"
+                type="submit"
+                disabled={authLoading}
+                className="flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-[#2C1E16] px-5 text-sm font-bold text-[#FFFDF9] transition hover:bg-[#1E140E] disabled:opacity-50"
               >
-                {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                <Lock size={15} />
+                {authLoading ? 'Unlocking...' : 'Unlock Creator Invites'}
               </button>
+            </form>
+
+            <div className="mt-5 border-t border-[#EFE5DA] pt-4 text-center">
+              <Link
+                href="/founders"
+                className="text-xs font-bold text-[#6E5A4E] hover:text-[#2C1E16] hover:underline"
+              >
+                Looking to join HaVen Founders ($39 USD)? Go to /founders →
+              </Link>
             </div>
-
-            {authError && (
-              <p className="rounded-xl border border-[#F9A8D4] bg-[#FCE7F3] px-3.5 py-2 text-xs font-extrabold text-[#831843]">
-                {authError}
-              </p>
-            )}
-
-            <button
-              type="submit"
-              disabled={authLoading}
-              className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#8B5CF6] px-5 text-sm font-extrabold text-white shadow-[0_10px_24px_rgba(139,92,246,0.28)] transition hover:bg-[#7c5cd6] disabled:opacity-50"
-            >
-              <Lock size={15} />
-              {authLoading ? 'Unlocking...' : 'Unlock Creator Invites'}
-            </button>
-          </form>
-
-          <div className="mt-5 border-t border-[#f0e9f8] pt-4 text-center">
-            <Link
-              href="/founders"
-              className="text-xs font-extrabold text-[#6848c2] hover:underline"
-            >
-              Looking to join HaVen Founders ($39 USD)? Go to /founders →
-            </Link>
           </div>
         </div>
       </div>
@@ -522,64 +523,24 @@ export function CreatorInvitesView() {
   }
 
   return (
-    <div className="min-h-screen bg-[#fdfbff] text-[#2a1a4a]">
-      {/* Top Nav */}
-      <header className="sticky top-0 z-30 border-b border-[#e7def3] bg-[#fdfbff]/95 px-4 py-3 backdrop-blur-md sm:px-6 lg:px-8">
-        <div className="mx-auto flex max-w-[1360px] items-center justify-between gap-4">
-          <Link href="/library" className="flex shrink-0 items-center gap-2 text-left">
-            <span className="grid h-10 w-10 place-items-center rounded-xl bg-[#ede6f7] text-[#7c5cd6]">
-              <BookOpen size={24} strokeWidth={1.8} />
-            </span>
-            <span className="leading-none">
-              <strong className="block text-[19px] font-extrabold tracking-[-0.03em] text-[#2a1a4a]">
-                HaVen
-              </strong>
-              <span className="text-[12px] font-bold tracking-[0.08em] text-[#7c5cd6]">
-                CREATOR INVITES
-              </span>
-            </span>
-          </Link>
-
-          <nav className="flex items-center gap-1" aria-label="Primary navigation">
-            <Link href="/library" className="nav-tab">
-              <Library size={17} strokeWidth={1.8} />
-              <span className="hidden sm:inline">My Books</span>
-            </Link>
-            <Link href="/store" className="nav-tab">
-              <Store size={17} strokeWidth={1.8} />
-              <span className="hidden sm:inline">Store</span>
-            </Link>
-            <Link href="/write" className="nav-tab">
-              <PenLine size={17} strokeWidth={1.8} />
-              <span className="hidden sm:inline">Write</span>
-            </Link>
-            <Link href="/boards" className="nav-tab">
-              <LayoutGrid size={17} strokeWidth={1.8} />
-              <span className="hidden sm:inline">Boards</span>
-            </Link>
-            <Link href="/founders" className="nav-tab">
-              <Tag size={17} strokeWidth={1.8} />
-              <span className="hidden sm:inline">Founders</span>
-            </Link>
-          </nav>
-        </div>
-      </header>
+    <div className="min-h-screen bg-[#FAF6F0] text-[#2C1E16]">
+      <SiteNav active="none" maxWidthClass="max-w-[1360px]" />
 
       <main className="mx-auto max-w-[1060px] px-4 py-8 sm:px-6 lg:px-8">
         {/* Generator 1: Single-Use 100% Off Creator Invites */}
-        <section className="rounded-3xl border-2 border-[#C4B5FD] bg-white p-6 shadow-[0_14px_40px_rgba(124,92,214,0.1)] sm:p-8">
+        <section className="rounded-2xl border border-[#E8DDD1] bg-[#FFFDF9] p-6 shadow-[0_8px_24px_rgba(44,30,22,0.05)] sm:p-7">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EDE9FE] px-3 py-1 text-xs font-extrabold text-[#4C1D95]">
-                <Gift size={13} className="text-[#8B5CF6]" />
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F6E9EB] px-3 py-1 text-xs font-bold text-[#2C1E16]">
+                <Gift size={13} className="text-[#C98992]" />
                 Founders 100 · Single-Use 100% Off ($39 USD → $0 USD)
               </span>
-              <h1 className="mt-3 text-2xl font-extrabold tracking-[-0.04em] text-[#2a1a4a] sm:text-4xl">
+              <h1 className="font-serif-brand mt-3 text-[28px] font-bold leading-tight text-[#2C1E16]">
                 Creator Invite Generator
               </h1>
-              <p className="mt-1.5 max-w-2xl text-sm font-semibold text-[#5a5566]">
+              <p className="mt-1.5 max-w-2xl text-sm font-medium text-[#6E5A4E]">
                 Type a creator&apos;s name to generate a unique single-use 100% off code (like{' '}
-                <strong className="text-[#4C1D95]">SARAH-FREE</strong>) and their magic link.
+                <strong className="text-[#2C1E16]">SARAH-FREE</strong>) and their magic link.
                 Each code works <strong>once</strong>, only for the <strong>Founders plan</strong>,
                 and turns their price from <strong>${FOUNDERS_PRICE_USD} USD</strong> to{' '}
                 <strong>$0 USD</strong>. Normal Founders price stays{' '}
@@ -590,7 +551,7 @@ export function CreatorInvitesView() {
             <div className="flex flex-wrap items-center gap-2">
               <Link
                 href="/founders"
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[#C4B5FD] bg-[#FAF8FF] px-3.5 py-2 text-xs font-extrabold text-[#4C1D95] transition hover:bg-[#EDE9FE]"
+                className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[#D8C9B8] bg-[#FAF6F0] px-4 text-xs font-bold text-[#2C1E16] transition hover:border-[#C98992]"
               >
                 <ExternalLink size={13} />
                 View Founders Page
@@ -598,7 +559,7 @@ export function CreatorInvitesView() {
               <button
                 type="button"
                 onClick={() => void handleLock()}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[#F9A8D4] bg-[#FCE7F3] px-3.5 py-2 text-xs font-extrabold text-[#831843] transition hover:opacity-90"
+                className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[#E8D5D8] bg-[#F6E9EB] px-4 text-xs font-bold text-[#8F4F59] transition hover:opacity-90"
               >
                 <Lock size={13} />
                 Lock Page
@@ -616,50 +577,50 @@ export function CreatorInvitesView() {
               }}
               placeholder="Creator's name (e.g. Sarah)"
               aria-label="Creator's name"
-              className="h-12 flex-1 rounded-2xl border-2 border-[#ded2ed] bg-[#fdfbff] px-4 text-sm font-bold text-[#2a1a4a] outline-none placeholder:text-[#9b8bad] focus:border-[#8B5CF6] focus:bg-white focus:ring-4 focus:ring-[#DDD6FE]/50"
+              className="h-10 flex-1 rounded-xl border border-[#D8C9B8] bg-[#FAF6F0] px-4 text-sm font-semibold text-[#2C1E16] outline-none placeholder:text-[#9A877B] focus:border-[#C98992] focus:bg-[#FFFDF9]"
             />
             <button
               type="submit"
               disabled={creating}
-              className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-2xl bg-[#8B5CF6] px-6 text-sm font-extrabold text-white shadow-[0_10px_24px_rgba(139,92,246,0.28)] transition hover:-translate-y-0.5 hover:bg-[#7c5cd6] disabled:opacity-50"
+              className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#2C1E16] px-5 text-sm font-bold text-[#FFFDF9] transition hover:bg-[#1E140E] disabled:opacity-50"
             >
-              <Sparkles size={16} />
+              <Sparkles size={15} className="text-[#C98992]" />
               {creating ? 'Generating...' : 'Generate 100% Off Invite'}
             </button>
           </form>
 
           {errorMsg && (
-            <p className="mt-3 rounded-xl border border-[#F9A8D4] bg-[#FCE7F3] px-3.5 py-2 text-xs font-extrabold text-[#831843]">
+            <p className="mt-3 rounded-xl border border-[#E8D5D8] bg-[#F6E9EB] px-3.5 py-2 text-xs font-bold text-[#8F4F59]">
               {errorMsg}
             </p>
           )}
 
           {/* Highlighted Latest Generated Creator Invite */}
           {latestInvite && (
-            <div className="mt-6 rounded-2xl border-2 border-[#86EFAC] bg-[#DCFCE7]/50 p-5">
+            <div className="mt-6 rounded-2xl border border-[#C98992] bg-[#F6E9EB]/55 p-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-extrabold text-[#14532D] shadow-sm">
-                  <Check size={13} />
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FFFDF9] px-3 py-1 text-xs font-bold text-[#2C1E16]">
+                  <Check size={13} className="text-[#C98992]" />
                   Invite Ready for {latestInvite.creatorName}
                 </span>
-                <span className="text-xs font-extrabold text-[#14532D]">
+                <span className="text-xs font-bold text-[#5A473C]">
                   Single-use · Founders Only · $39 USD → $0 USD
                 </span>
               </div>
 
               <div className="mt-4 grid gap-3 md:grid-cols-[220px_minmax(0,1fr)]">
-                <div className="rounded-xl border border-[#86EFAC] bg-white p-3">
-                  <p className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#6b7280]">
+                <div className="rounded-xl border border-[#E8DDD1] bg-[#FFFDF9] p-3.5">
+                  <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#8C7769]">
                     Unique Code
                   </p>
-                  <div className="mt-1 flex items-center justify-between gap-2">
-                    <code className="font-mono text-base font-black text-[#2a1a4a]">
+                  <div className="mt-1.5 flex items-center justify-between gap-2">
+                    <code className="font-mono text-base font-bold text-[#2C1E16]">
                       {latestInvite.code}
                     </code>
                     <button
                       type="button"
                       onClick={() => void copyText(latestInvite.code, 'latest-code')}
-                      className="inline-flex items-center gap-1 rounded-lg bg-[#EDE9FE] px-2.5 py-1 text-[11px] font-extrabold text-[#4C1D95] hover:bg-[#DDD6FE]"
+                      className="inline-flex h-8 items-center gap-1 rounded-lg bg-[#F4ECE2] px-2.5 text-[11px] font-bold text-[#2C1E16] hover:bg-[#F6E9EB]"
                     >
                       {copiedKey === 'latest-code' ? <Check size={12} /> : <Copy size={12} />}
                       {copiedKey === 'latest-code' ? 'Copied' : 'Copy'}
@@ -667,12 +628,12 @@ export function CreatorInvitesView() {
                   </div>
                 </div>
 
-                <div className="rounded-xl border border-[#86EFAC] bg-white p-3">
-                  <p className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#6b7280]">
+                <div className="rounded-xl border border-[#E8DDD1] bg-[#FFFDF9] p-3.5">
+                  <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#8C7769]">
                     Magic Invite Link
                   </p>
-                  <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
-                    <span className="truncate font-mono text-xs font-bold text-[#4C1D95]">
+                  <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2">
+                    <span className="truncate font-mono text-xs font-semibold text-[#5A473C]">
                       {buildMagicInviteLink(latestInvite.code)}
                     </span>
                     <div className="flex items-center gap-1.5">
@@ -681,14 +642,14 @@ export function CreatorInvitesView() {
                         onClick={() =>
                           void copyText(buildMagicInviteLink(latestInvite.code), 'latest-link')
                         }
-                        className="inline-flex items-center gap-1 rounded-lg bg-[#8B5CF6] px-3 py-1.5 text-[11px] font-extrabold text-white hover:bg-[#7c5cd6]"
+                        className="inline-flex h-8 items-center gap-1 rounded-lg bg-[#2C1E16] px-3 text-[11px] font-bold text-[#FFFDF9] hover:bg-[#1E140E]"
                       >
                         {copiedKey === 'latest-link' ? <Check size={12} /> : <Link2 size={12} />}
                         {copiedKey === 'latest-link' ? 'Copied Link' : 'Copy Magic Link'}
                       </button>
                       <Link
                         href={`/founders?invite=${encodeURIComponent(latestInvite.code)}`}
-                        className="inline-flex items-center gap-1 rounded-lg border border-[#C4B5FD] bg-[#FAF8FF] px-2.5 py-1.5 text-[11px] font-extrabold text-[#4C1D95] hover:bg-[#EDE9FE]"
+                        className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#D8C9B8] bg-[#FAF6F0] px-2.5 text-[11px] font-bold text-[#2C1E16] hover:border-[#C98992]"
                       >
                         <ExternalLink size={12} />
                         Test
@@ -702,20 +663,20 @@ export function CreatorInvitesView() {
         </section>
 
         {/* Generator 2: Multi-Use 10% / 20% Off Viewer Codes */}
-        <section className="mt-7 rounded-3xl border-2 border-[#6EE7B7] bg-white p-6 shadow-[0_14px_40px_rgba(16,185,129,0.09)] sm:p-8">
+        <section className="mt-7 rounded-2xl border border-[#E8DDD1] bg-[#FFFDF9] p-6 shadow-[0_8px_24px_rgba(44,30,22,0.05)] sm:p-7">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#D1FAE5] px-3 py-1 text-xs font-extrabold text-[#065F46]">
-                <Users size={13} className="text-[#059669]" />
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F6E9EB] px-3 py-1 text-xs font-bold text-[#2C1E16]">
+                <Users size={13} className="text-[#C98992]" />
                 Viewer Promo Codes · Multi-Use (Unlimited) · 10% or 20% Off
               </span>
-              <h2 className="mt-3 text-2xl font-extrabold tracking-[-0.04em] text-[#2a1a4a] sm:text-3xl">
+              <h2 className="font-serif-brand mt-3 text-[20px] font-bold leading-snug text-[#2C1E16]">
                 Viewer Discount Code Generator
               </h2>
-              <p className="mt-1.5 max-w-2xl text-sm font-semibold text-[#5a5566]">
+              <p className="mt-1.5 max-w-2xl text-sm font-medium text-[#6E5A4E]">
                 Generate reusable discount codes for a creator&apos;s audience (like{' '}
-                <strong className="text-[#065F46]">SARAH10</strong> for 10% off or{' '}
-                <strong className="text-[#065F46]">SARAH20</strong> for 20% off). Viewer codes can
+                <strong className="text-[#2C1E16]">SARAH10</strong> for 10% off or{' '}
+                <strong className="text-[#2C1E16]">SARAH20</strong> for 20% off). Viewer codes can
                 be used <strong>many times</strong> on the Founders plan — drop the code or magic
                 link in their video description.
               </p>
@@ -725,7 +686,7 @@ export function CreatorInvitesView() {
           <form onSubmit={handleGenerateViewer} className="mt-6 space-y-4">
             {/* Discount Picker */}
             <div className="flex flex-wrap items-center gap-2.5" role="group" aria-label="Viewer discount percentage">
-              <span className="text-xs font-extrabold uppercase tracking-[0.1em] text-[#6b5f7e]">
+              <span className="text-xs font-bold uppercase tracking-[0.1em] text-[#8C7769]">
                 Discount:
               </span>
               {([10, 20] as const).map((pct) => {
@@ -737,17 +698,17 @@ export function CreatorInvitesView() {
                     type="button"
                     onClick={() => setViewerDiscount(pct)}
                     aria-pressed={active}
-                    className={`inline-flex items-center gap-2 rounded-2xl border-2 px-4 py-2 text-xs font-extrabold transition sm:text-sm ${
+                    className={`inline-flex h-10 items-center gap-2 rounded-xl border px-4 text-xs font-bold transition sm:text-sm ${
                       active
-                        ? 'border-[#059669] bg-[#059669] text-white shadow-[0_8px_20px_rgba(5,150,105,0.24)]'
-                        : 'border-[#A7F3D0] bg-[#ECFDF5] text-[#065F46] hover:bg-[#D1FAE5]'
+                        ? 'border-[#2C1E16] bg-[#2C1E16] text-[#FFFDF9]'
+                        : 'border-[#D8C9B8] bg-[#FAF6F0] text-[#5A473C] hover:border-[#C98992]'
                     }`}
                   >
                     <Percent size={14} />
                     <span>{pct}% Off</span>
                     <span
-                      className={`rounded-full px-2 py-0.5 text-[11px] font-black ${
-                        active ? 'bg-white/20 text-white' : 'bg-white text-[#047857]'
+                      className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                        active ? 'bg-white/20 text-[#FFFDF9]' : 'bg-[#FFFDF9] text-[#2C1E16]'
                       }`}
                     >
                       {formatUsd(discountedPrice)} USD
@@ -755,8 +716,8 @@ export function CreatorInvitesView() {
                   </button>
                 )
               })}
-              <span className="inline-flex items-center gap-1 rounded-full bg-[#f3f0fa] px-3 py-1 text-[11px] font-bold text-[#6b5f7e]">
-                <InfinityIcon size={13} />
+              <span className="inline-flex items-center gap-1 rounded-full border border-[#E8DDD1] bg-[#FAF6F0] px-3 py-1 text-[11px] font-semibold text-[#6E5A4E]">
+                <InfinityIcon size={13} className="text-[#C98992]" />
                 Unlimited uses
               </span>
             </div>
@@ -771,7 +732,7 @@ export function CreatorInvitesView() {
                 }}
                 placeholder="Creator's name (e.g. Sarah)"
                 aria-label="Creator's name for viewer code"
-                className="h-12 rounded-2xl border-2 border-[#A7F3D0] bg-[#fdfbff] px-4 text-sm font-bold text-[#2a1a4a] outline-none placeholder:text-[#9b8bad] focus:border-[#059669] focus:bg-white focus:ring-4 focus:ring-[#D1FAE5]"
+                className="h-10 rounded-xl border border-[#D8C9B8] bg-[#FAF6F0] px-4 text-sm font-semibold text-[#2C1E16] outline-none placeholder:text-[#9A877B] focus:border-[#C98992] focus:bg-[#FFFDF9]"
               />
               <input
                 type="text"
@@ -779,25 +740,25 @@ export function CreatorInvitesView() {
                 onChange={(event) => setViewerCustomCode(event.target.value.toUpperCase())}
                 placeholder={`Optional code (${previewViewerCode})`}
                 aria-label="Custom viewer code (optional)"
-                className="h-12 rounded-2xl border-2 border-[#e4dced] bg-[#fdfbff] px-4 font-mono text-sm font-bold uppercase text-[#2a1a4a] outline-none placeholder:font-sans placeholder:normal-case placeholder:text-[#9b8bad] focus:border-[#059669] focus:bg-white focus:ring-4 focus:ring-[#D1FAE5]"
+                className="h-10 rounded-xl border border-[#E8DDD1] bg-[#FAF6F0] px-4 font-mono text-sm font-bold uppercase text-[#2C1E16] outline-none placeholder:font-sans placeholder:normal-case placeholder:text-[#9A877B] focus:border-[#C98992] focus:bg-[#FFFDF9]"
               />
               <button
                 type="submit"
                 disabled={creatingViewer}
-                className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-2xl bg-[#059669] px-6 text-sm font-extrabold text-white shadow-[0_10px_24px_rgba(5,150,105,0.28)] transition hover:-translate-y-0.5 hover:bg-[#047857] disabled:opacity-50"
+                className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#2C1E16] px-5 text-sm font-bold text-[#FFFDF9] transition hover:bg-[#1E140E] disabled:opacity-50"
               >
-                <Users size={16} />
+                <Users size={15} className="text-[#C98992]" />
                 {creatingViewer ? 'Generating...' : `Generate ${viewerDiscount}% Off Code`}
               </button>
             </div>
 
-            <p className="text-xs font-semibold text-[#6b5f7e]">
+            <p className="text-xs font-medium text-[#6E5A4E]">
               Preview code:{' '}
-              <code className="rounded-md bg-[#ECFDF5] px-2 py-0.5 font-mono font-black text-[#065F46]">
+              <code className="rounded-md bg-[#F6E9EB] px-2 py-0.5 font-mono font-bold text-[#2C1E16]">
                 {previewViewerCode}
               </code>{' '}
               · ${FOUNDERS_PRICE_USD} USD →{' '}
-              <strong className="text-[#065F46]">
+              <strong className="text-[#2C1E16]">
                 {formatUsd(calculateDiscountedPriceUsd(viewerDiscount, FOUNDERS_PRICE_USD))} USD
               </strong>{' '}
               · Reusable by unlimited viewers
@@ -805,38 +766,38 @@ export function CreatorInvitesView() {
           </form>
 
           {viewerErrorMsg && (
-            <p className="mt-3 rounded-xl border border-[#F9A8D4] bg-[#FCE7F3] px-3.5 py-2 text-xs font-extrabold text-[#831843]">
+            <p className="mt-3 rounded-xl border border-[#E8D5D8] bg-[#F6E9EB] px-3.5 py-2 text-xs font-bold text-[#8F4F59]">
               {viewerErrorMsg}
             </p>
           )}
 
           {/* Highlighted Latest Generated Viewer Code */}
           {latestViewerInvite && (
-            <div className="mt-6 rounded-2xl border-2 border-[#6EE7B7] bg-[#ECFDF5] p-5">
+            <div className="mt-6 rounded-2xl border border-[#C98992] bg-[#F6E9EB]/55 p-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-extrabold text-[#065F46] shadow-sm">
-                  <Check size={13} />
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FFFDF9] px-3 py-1 text-xs font-bold text-[#2C1E16]">
+                  <Check size={13} className="text-[#C98992]" />
                   Viewer Code Ready for {latestViewerInvite.creatorName}&apos;s Audience
                 </span>
-                <span className="text-xs font-extrabold text-[#065F46]">
+                <span className="text-xs font-bold text-[#5A473C]">
                   Multi-use (Unlimited) · {latestViewerInvite.discountPercent}% Off · $
                   {FOUNDERS_PRICE_USD} USD → {formatUsd(latestViewerInvite.finalPriceUsd)} USD
                 </span>
               </div>
 
               <div className="mt-4 grid gap-3 md:grid-cols-[220px_minmax(0,1fr)]">
-                <div className="rounded-xl border border-[#6EE7B7] bg-white p-3">
-                  <p className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#6b7280]">
+                <div className="rounded-xl border border-[#E8DDD1] bg-[#FFFDF9] p-3.5">
+                  <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#8C7769]">
                     Reusable Viewer Code
                   </p>
-                  <div className="mt-1 flex items-center justify-between gap-2">
-                    <code className="font-mono text-base font-black text-[#065F46]">
+                  <div className="mt-1.5 flex items-center justify-between gap-2">
+                    <code className="font-mono text-base font-bold text-[#2C1E16]">
                       {latestViewerInvite.code}
                     </code>
                     <button
                       type="button"
                       onClick={() => void copyText(latestViewerInvite.code, 'latest-viewer-code')}
-                      className="inline-flex items-center gap-1 rounded-lg bg-[#D1FAE5] px-2.5 py-1 text-[11px] font-extrabold text-[#065F46] hover:bg-[#A7F3D0]"
+                      className="inline-flex h-8 items-center gap-1 rounded-lg bg-[#F4ECE2] px-2.5 text-[11px] font-bold text-[#2C1E16] hover:bg-[#F6E9EB]"
                     >
                       {copiedKey === 'latest-viewer-code' ? <Check size={12} /> : <Copy size={12} />}
                       {copiedKey === 'latest-viewer-code' ? 'Copied' : 'Copy'}
@@ -844,12 +805,12 @@ export function CreatorInvitesView() {
                   </div>
                 </div>
 
-                <div className="rounded-xl border border-[#6EE7B7] bg-white p-3">
-                  <p className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#6b7280]">
+                <div className="rounded-xl border border-[#E8DDD1] bg-[#FFFDF9] p-3.5">
+                  <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#8C7769]">
                     Viewer Magic Link
                   </p>
-                  <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
-                    <span className="truncate font-mono text-xs font-bold text-[#065F46]">
+                  <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2">
+                    <span className="truncate font-mono text-xs font-semibold text-[#5A473C]">
                       {buildMagicInviteLink(latestViewerInvite.code)}
                     </span>
                     <div className="flex items-center gap-1.5">
@@ -861,7 +822,7 @@ export function CreatorInvitesView() {
                             'latest-viewer-link'
                           )
                         }
-                        className="inline-flex items-center gap-1 rounded-lg bg-[#059669] px-3 py-1.5 text-[11px] font-extrabold text-white hover:bg-[#047857]"
+                        className="inline-flex h-8 items-center gap-1 rounded-lg bg-[#2C1E16] px-3 text-[11px] font-bold text-[#FFFDF9] hover:bg-[#1E140E]"
                       >
                         {copiedKey === 'latest-viewer-link' ? (
                           <Check size={12} />
@@ -872,7 +833,7 @@ export function CreatorInvitesView() {
                       </button>
                       <Link
                         href={`/founders?invite=${encodeURIComponent(latestViewerInvite.code)}`}
-                        className="inline-flex items-center gap-1 rounded-lg border border-[#6EE7B7] bg-[#ECFDF5] px-2.5 py-1.5 text-[11px] font-extrabold text-[#065F46] hover:bg-[#D1FAE5]"
+                        className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#D8C9B8] bg-[#FAF6F0] px-2.5 text-[11px] font-bold text-[#2C1E16] hover:border-[#C98992]"
                       >
                         <ExternalLink size={12} />
                         Test
@@ -886,16 +847,16 @@ export function CreatorInvitesView() {
         </section>
 
         {/* Viewer Discount Codes Tracker Table */}
-        <section className="mt-7 rounded-3xl border border-[#A7F3D0] bg-white p-6 shadow-sm">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#ECFDF5] pb-4">
+        <section className="mt-7 rounded-2xl border border-[#E8DDD1] bg-[#FFFDF9] p-6 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EFE5DA] pb-4">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-lg font-extrabold text-[#2a1a4a]">
+              <h2 className="font-serif-brand text-[20px] font-bold text-[#2C1E16]">
                 Generated Viewer Codes ({viewerInvites.length})
               </h2>
-              <span className="rounded-full bg-[#D1FAE5] px-2.5 py-0.5 text-xs font-extrabold text-[#065F46]">
+              <span className="rounded-full bg-[#F6E9EB] px-2.5 py-0.5 text-xs font-bold text-[#2C1E16]">
                 Multi-use
               </span>
-              <span className="rounded-full bg-[#EDE9FE] px-2.5 py-0.5 text-xs font-extrabold text-[#4C1D95]">
+              <span className="rounded-full border border-[#E8DDD1] bg-[#FAF6F0] px-2.5 py-0.5 text-xs font-bold text-[#6E5A4E]">
                 {totalViewerUses} Total {totalViewerUses === 1 ? 'Use' : 'Uses'}
               </span>
             </div>
@@ -906,10 +867,10 @@ export function CreatorInvitesView() {
                   key={tab}
                   type="button"
                   onClick={() => setViewerFilter(tab)}
-                  className={`rounded-full px-3 py-1 text-xs font-extrabold transition ${
+                  className={`rounded-full border px-3 py-1 text-xs font-bold transition ${
                     viewerFilter === tab
-                      ? 'bg-[#059669] text-white'
-                      : 'bg-[#ECFDF5] text-[#065F46] hover:bg-[#D1FAE5]'
+                      ? 'border-[#C98992] bg-[#F6E9EB] text-[#2C1E16]'
+                      : 'border-[#E8DDD1] bg-[#FAF6F0] text-[#6E5A4E] hover:text-[#2C1E16]'
                   }`}
                 >
                   {tab === 'all' ? 'All' : `${tab}% Off`}
@@ -918,7 +879,7 @@ export function CreatorInvitesView() {
               <button
                 type="button"
                 onClick={() => void refreshInvites()}
-                className="inline-flex items-center gap-1 rounded-full border border-[#e4dced] bg-white px-3 py-1 text-xs font-bold text-[#6b5f7e] hover:bg-[#FAF8FF]"
+                className="inline-flex items-center gap-1 rounded-full border border-[#E8DDD1] bg-[#FFFDF9] px-3 py-1 text-xs font-semibold text-[#6E5A4E] hover:text-[#2C1E16]"
                 title="Refresh code status"
               >
                 <RefreshCw size={12} className={loading ? 'animate-spin' : ''} />
@@ -929,13 +890,13 @@ export function CreatorInvitesView() {
 
           {filteredViewerInvites.length === 0 ? (
             <div className="py-10 text-center">
-              <Users className="mx-auto text-[#6EE7B7]" size={32} />
-              <p className="mt-3 text-sm font-extrabold text-[#2a1a4a]">
+              <Users className="mx-auto text-[#C98992]" size={30} />
+              <p className="mt-3 text-sm font-bold text-[#2C1E16]">
                 {viewerInvites.length === 0
                   ? 'No viewer codes generated yet'
                   : `No ${viewerFilter}% off viewer codes`}
               </p>
-              <p className="mt-1 text-xs font-semibold text-[#7b6e91]">
+              <p className="mt-1 text-xs font-medium text-[#6E5A4E]">
                 Pick 10% or 20% off above and enter a creator&apos;s name (e.g. Sarah) to generate a
                 reusable code like SARAH10.
               </p>
@@ -951,31 +912,31 @@ export function CreatorInvitesView() {
                 return (
                   <article
                     key={invite.id}
-                    className="flex flex-col justify-between gap-3 rounded-2xl border border-[#A7F3D0] bg-[#ECFDF5]/35 p-4 transition hover:border-[#34D399] sm:flex-row sm:items-center"
+                    className="flex flex-col justify-between gap-3 rounded-2xl border border-[#E8DDD1] bg-[#FAF6F0] p-5 transition hover:border-[#C98992] sm:flex-row sm:items-center"
                   >
                     <div className="min-w-0 flex-1 space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-sm font-extrabold text-[#2a1a4a]">
+                        <span className="text-sm font-bold text-[#2C1E16]">
                           {invite.creatorName}&apos;s Viewers
                         </span>
-                        <code className="rounded-lg bg-[#D1FAE5] px-2.5 py-0.5 font-mono text-xs font-black text-[#065F46]">
+                        <code className="rounded-lg bg-[#F6E9EB] px-2.5 py-0.5 font-mono text-xs font-bold text-[#2C1E16]">
                           {invite.code}
                         </code>
-                        <span className="inline-flex items-center gap-1 rounded-full border border-[#6EE7B7] bg-white px-2.5 py-0.5 text-[11px] font-extrabold text-[#065F46]">
+                        <span className="inline-flex items-center gap-1 rounded-full border border-[#E8DDD1] bg-[#FFFDF9] px-2.5 py-0.5 text-[11px] font-bold text-[#2C1E16]">
                           {invite.discountPercent}% Off ({formatUsd(invite.finalPriceUsd)} USD)
                         </span>
-                        <span className="inline-flex items-center gap-1 rounded-full bg-[#EDE9FE] px-2.5 py-0.5 text-[11px] font-extrabold text-[#4C1D95]">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-[#EFE5DA] px-2.5 py-0.5 text-[11px] font-bold text-[#5A473C]">
                           <InfinityIcon size={11} />
                           {usesCount} {usesCount === 1 ? 'use' : 'uses'}
                         </span>
                       </div>
 
-                      <p className="truncate font-mono text-[11px] font-semibold text-[#6b5f7e]">
+                      <p className="truncate font-mono text-[11px] font-medium text-[#6E5A4E]">
                         {magicLink}
                       </p>
 
                       {invite.usedAt && (
-                        <p className="flex flex-wrap items-center gap-2 text-[11px] font-bold text-[#065F46]">
+                        <p className="flex flex-wrap items-center gap-2 text-[11px] font-semibold text-[#6E5A4E]">
                           <span>Last used {new Date(invite.usedAt).toLocaleString()}</span>
                           {invite.usedByEmail && <span>· {invite.usedByEmail}</span>}
                         </p>
@@ -986,7 +947,7 @@ export function CreatorInvitesView() {
                       <button
                         type="button"
                         onClick={() => void copyText(invite.code, `code-${invite.code}`)}
-                        className="inline-flex items-center gap-1 rounded-xl border border-[#A7F3D0] bg-white px-3 py-1.5 text-xs font-extrabold text-[#065F46] hover:bg-[#ECFDF5]"
+                        className="inline-flex h-10 items-center gap-1 rounded-xl border border-[#D8C9B8] bg-[#FFFDF9] px-3 text-xs font-bold text-[#2C1E16] hover:border-[#C98992]"
                       >
                         {codeCopied ? <Check size={12} /> : <Copy size={12} />}
                         {codeCopied ? 'Copied' : 'Code'}
@@ -995,7 +956,7 @@ export function CreatorInvitesView() {
                       <button
                         type="button"
                         onClick={() => void copyText(magicLink, `link-${invite.code}`)}
-                        className="inline-flex items-center gap-1 rounded-xl bg-[#D1FAE5] px-3 py-1.5 text-xs font-extrabold text-[#065F46] hover:bg-[#A7F3D0]"
+                        className="inline-flex h-10 items-center gap-1 rounded-xl bg-[#2C1E16] px-3 text-xs font-bold text-[#FFFDF9] hover:bg-[#1E140E]"
                       >
                         {linkCopied ? <Check size={12} /> : <Link2 size={12} />}
                         {linkCopied ? 'Copied Link' : 'Magic Link'}
@@ -1003,7 +964,7 @@ export function CreatorInvitesView() {
 
                       <Link
                         href={`/founders?invite=${encodeURIComponent(invite.code)}`}
-                        className="inline-flex items-center gap-1 rounded-xl border border-[#A7F3D0] bg-white px-2.5 py-1.5 text-xs font-extrabold text-[#065F46] hover:bg-[#ECFDF5]"
+                        className="inline-flex h-10 items-center gap-1 rounded-xl border border-[#D8C9B8] bg-[#FFFDF9] px-3 text-xs font-bold text-[#5A473C] hover:border-[#C98992]"
                         title="Open viewer magic link"
                       >
                         <ExternalLink size={12} />
@@ -1014,7 +975,7 @@ export function CreatorInvitesView() {
                         onClick={() => void handleDelete(invite)}
                         aria-label={`Delete viewer code ${invite.code}`}
                         title="Delete viewer code"
-                        className="rounded-xl border border-[#e4dced] bg-white p-1.5 text-[#8f7fa5] hover:border-[#F9A8D4] hover:bg-[#FCE7F3] hover:text-[#831843]"
+                        className="grid h-10 w-10 place-items-center rounded-xl border border-[#E8DDD1] bg-[#FFFDF9] text-[#8C7769] hover:border-[#C98992] hover:bg-[#F6E9EB] hover:text-[#8F4F59]"
                       >
                         <Trash2 size={14} />
                       </button>
@@ -1027,16 +988,16 @@ export function CreatorInvitesView() {
         </section>
 
         {/* Creator Invites (100% Off) Tracker Table */}
-        <section className="mt-7 rounded-3xl border border-[#e4dced] bg-white p-6 shadow-sm">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#f0e9f8] pb-4">
+        <section className="mt-7 rounded-2xl border border-[#E8DDD1] bg-[#FFFDF9] p-6 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EFE5DA] pb-4">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-lg font-extrabold text-[#2a1a4a]">
+              <h2 className="font-serif-brand text-[20px] font-bold text-[#2C1E16]">
                 Generated Creator Invites ({creatorInvites.length})
               </h2>
-              <span className="rounded-full bg-[#DCFCE7] px-2.5 py-0.5 text-xs font-extrabold text-[#14532D]">
+              <span className="rounded-full border border-[#E8DDD1] bg-[#FAF6F0] px-2.5 py-0.5 text-xs font-bold text-[#2C1E16]">
                 {unusedCreatorCount} Unused
               </span>
-              <span className="rounded-full bg-[#FCE7F3] px-2.5 py-0.5 text-xs font-extrabold text-[#831843]">
+              <span className="rounded-full bg-[#F6E9EB] px-2.5 py-0.5 text-xs font-bold text-[#8F4F59]">
                 {usedCreatorCount} Used
               </span>
             </div>
@@ -1047,10 +1008,10 @@ export function CreatorInvitesView() {
                   key={tab}
                   type="button"
                   onClick={() => setCreatorFilter(tab)}
-                  className={`rounded-full px-3 py-1 text-xs font-extrabold capitalize transition ${
+                  className={`rounded-full border px-3 py-1 text-xs font-bold capitalize transition ${
                     creatorFilter === tab
-                      ? 'bg-[#8B5CF6] text-white'
-                      : 'bg-[#EDE9FE] text-[#4C1D95] hover:bg-[#DDD6FE]'
+                      ? 'border-[#C98992] bg-[#F6E9EB] text-[#2C1E16]'
+                      : 'border-[#E8DDD1] bg-[#FAF6F0] text-[#6E5A4E] hover:text-[#2C1E16]'
                   }`}
                 >
                   {tab}
@@ -1059,7 +1020,7 @@ export function CreatorInvitesView() {
               <button
                 type="button"
                 onClick={() => void refreshInvites()}
-                className="inline-flex items-center gap-1 rounded-full border border-[#e4dced] bg-white px-3 py-1 text-xs font-bold text-[#6b5f7e] hover:bg-[#FAF8FF]"
+                className="inline-flex items-center gap-1 rounded-full border border-[#E8DDD1] bg-[#FFFDF9] px-3 py-1 text-xs font-semibold text-[#6E5A4E] hover:text-[#2C1E16]"
                 title="Refresh invite status"
               >
                 <RefreshCw size={12} className={loading ? 'animate-spin' : ''} />
@@ -1069,14 +1030,14 @@ export function CreatorInvitesView() {
           </div>
 
           {filteredCreatorInvites.length === 0 ? (
-            <div className="py-12 text-center">
-              <Gift className="mx-auto text-[#C4B5FD]" size={32} />
-              <p className="mt-3 text-sm font-extrabold text-[#2a1a4a]">
+            <div className="py-10 text-center">
+              <Gift className="mx-auto text-[#C98992]" size={30} />
+              <p className="mt-3 text-sm font-bold text-[#2C1E16]">
                 {creatorInvites.length === 0
                   ? 'No creator invites generated yet'
                   : `No ${creatorFilter} invites`}
               </p>
-              <p className="mt-1 text-xs font-semibold text-[#7b6e91]">
+              <p className="mt-1 text-xs font-medium text-[#6E5A4E]">
                 Type a creator&apos;s name above (e.g. Sarah) to generate their unique SARAH-FREE
                 code and magic link.
               </p>
@@ -1091,40 +1052,40 @@ export function CreatorInvitesView() {
                 return (
                   <article
                     key={invite.id}
-                    className={`flex flex-col justify-between gap-3 rounded-2xl border p-4 transition sm:flex-row sm:items-center ${
+                    className={`flex flex-col justify-between gap-3 rounded-2xl border p-5 transition sm:flex-row sm:items-center ${
                       invite.used
-                        ? 'border-[#F9A8D4] bg-[#FCE7F3]/35'
-                        : 'border-[#e4dced] bg-[#fdfbff] hover:border-[#C4B5FD]'
+                        ? 'border-[#E8D5D8] bg-[#F6E9EB]/40'
+                        : 'border-[#E8DDD1] bg-[#FAF6F0] hover:border-[#C98992]'
                     }`}
                   >
                     <div className="min-w-0 flex-1 space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-sm font-extrabold text-[#2a1a4a]">
+                        <span className="text-sm font-bold text-[#2C1E16]">
                           {invite.creatorName}
                         </span>
-                        <code className="rounded-lg bg-[#EDE9FE] px-2.5 py-0.5 font-mono text-xs font-black text-[#4C1D95]">
+                        <code className="rounded-lg bg-[#EFE5DA] px-2.5 py-0.5 font-mono text-xs font-bold text-[#2C1E16]">
                           {invite.code}
                         </code>
                         {invite.used ? (
-                          <span className="inline-flex items-center gap-1 rounded-full border border-[#F9A8D4] bg-[#FCE7F3] px-2.5 py-0.5 text-[11px] font-extrabold text-[#831843]">
+                          <span className="inline-flex items-center gap-1 rounded-full border border-[#E8D5D8] bg-[#F6E9EB] px-2.5 py-0.5 text-[11px] font-bold text-[#8F4F59]">
                             Used
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 rounded-full border border-[#86EFAC] bg-[#DCFCE7] px-2.5 py-0.5 text-[11px] font-extrabold text-[#14532D]">
+                          <span className="inline-flex items-center gap-1 rounded-full border border-[#D8C9B8] bg-[#FFFDF9] px-2.5 py-0.5 text-[11px] font-bold text-[#2C1E16]">
                             Unused
                           </span>
                         )}
-                        <span className="text-[11px] font-bold text-[#7b6e91]">
+                        <span className="text-[11px] font-semibold text-[#6E5A4E]">
                           Founders · 100% Off ($0 USD)
                         </span>
                       </div>
 
-                      <p className="truncate font-mono text-[11px] font-semibold text-[#6b5f7e]">
+                      <p className="truncate font-mono text-[11px] font-medium text-[#6E5A4E]">
                         {magicLink}
                       </p>
 
                       {invite.used && (
-                        <p className="flex flex-wrap items-center gap-2 text-[11px] font-bold text-[#831843]">
+                        <p className="flex flex-wrap items-center gap-2 text-[11px] font-semibold text-[#8F4F59]">
                           {invite.founderNumber && (
                             <span className="inline-flex items-center gap-1">
                               <Award size={12} />
@@ -1143,7 +1104,7 @@ export function CreatorInvitesView() {
                       <button
                         type="button"
                         onClick={() => void copyText(invite.code, `code-${invite.code}`)}
-                        className="inline-flex items-center gap-1 rounded-xl border border-[#e4dced] bg-white px-3 py-1.5 text-xs font-extrabold text-[#4C1D95] hover:bg-[#EDE9FE]"
+                        className="inline-flex h-10 items-center gap-1 rounded-xl border border-[#D8C9B8] bg-[#FFFDF9] px-3 text-xs font-bold text-[#2C1E16] hover:border-[#C98992]"
                       >
                         {codeCopied ? <Check size={12} /> : <Copy size={12} />}
                         {codeCopied ? 'Copied' : 'Code'}
@@ -1152,7 +1113,7 @@ export function CreatorInvitesView() {
                       <button
                         type="button"
                         onClick={() => void copyText(magicLink, `link-${invite.code}`)}
-                        className="inline-flex items-center gap-1 rounded-xl bg-[#EDE9FE] px-3 py-1.5 text-xs font-extrabold text-[#4C1D95] hover:bg-[#DDD6FE]"
+                        className="inline-flex h-10 items-center gap-1 rounded-xl bg-[#2C1E16] px-3 text-xs font-bold text-[#FFFDF9] hover:bg-[#1E140E]"
                       >
                         {linkCopied ? <Check size={12} /> : <Link2 size={12} />}
                         {linkCopied ? 'Copied Link' : 'Magic Link'}
@@ -1160,7 +1121,7 @@ export function CreatorInvitesView() {
 
                       <Link
                         href={`/founders?invite=${encodeURIComponent(invite.code)}`}
-                        className="inline-flex items-center gap-1 rounded-xl border border-[#e4dced] bg-white px-2.5 py-1.5 text-xs font-extrabold text-[#5a5566] hover:bg-[#FAF8FF]"
+                        className="inline-flex h-10 items-center gap-1 rounded-xl border border-[#D8C9B8] bg-[#FFFDF9] px-3 text-xs font-bold text-[#5A473C] hover:border-[#C98992]"
                         title="Open magic link"
                       >
                         <ExternalLink size={12} />
@@ -1172,7 +1133,7 @@ export function CreatorInvitesView() {
                           onClick={() => void handleDelete(invite)}
                           aria-label={`Delete invite ${invite.code}`}
                           title="Revoke unused code"
-                          className="rounded-xl border border-[#e4dced] bg-white p-1.5 text-[#8f7fa5] hover:border-[#F9A8D4] hover:bg-[#FCE7F3] hover:text-[#831843]"
+                          className="grid h-10 w-10 place-items-center rounded-xl border border-[#E8DDD1] bg-[#FFFDF9] text-[#8C7769] hover:border-[#C98992] hover:bg-[#F6E9EB] hover:text-[#8F4F59]"
                         >
                           <Trash2 size={14} />
                         </button>
